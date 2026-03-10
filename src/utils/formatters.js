@@ -26,25 +26,40 @@ export const calculateAge = (dob) => {
   return age;
 };
 
-export const getRiskLabel = (score, settings) => {
-  if (score <= (settings?.lowRiskMax || 30))
+export const getRiskLabel = (score) => {
+  if (score <= 30) return { label: "Low Fraud Risk", color: "green" };
+  if (score <= 55) return { label: "Moderate Fraud Risk", color: "yellow" };
+  if (score <= 75) return { label: "Elevated Fraud Risk", color: "orange" };
+  return { label: "High Fraud Risk", color: "red" };
+};
+
+export const getFraudRiskLabel = (score, settings) => {
+  if (score <= (settings?.fraudScoreMediumThreshold || 40))
     return { label: "Low Risk", color: "green" };
-  if (score <= (settings?.mediumRiskMax || 55))
-    return { label: "Medium Risk", color: "yellow" };
-  if (score <= (settings?.highRiskMax || 75))
-    return { label: "High Risk", color: "orange" };
-  return { label: "Critical", color: "red" };
+  if (score <= (settings?.fraudScoreHighThreshold || 70))
+    return { label: "Moderate Risk", color: "yellow" };
+  return { label: "High Risk", color: "red" };
 };
 
 export const getStatusColor = (status) => {
   const colors = {
-    Pending: "gray",
-    "In Review": "blue",
-    "Auto-Approved": "green",
-    "Manually Approved": "teal",
-    Rejected: "red",
-    "Awaiting Info": "purple"
+    Open: "gray",
+    "Under Review": "blue",
+    Approved: "green",
+    "Partially Approved": "teal",
+    Denied: "red",
+    Investigation: "orange",
+    "Awaiting Info": "purple",
   };
   return colors[status] || "gray";
 };
+
+export const formatTime = (seconds) => {
+  const m = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, "0");
+  const s = (seconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+};
+
 

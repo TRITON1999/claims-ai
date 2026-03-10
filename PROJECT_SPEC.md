@@ -1,21 +1,17 @@
 
----
-
-# PROJECT_SPEC.md — AI-Driven Insurance Underwriting Demo
-
 ## PROJECT OVERVIEW
 
-This is a **frontend-only demo application** that simulates an AI-driven insurance underwriting pipeline. The application demonstrates an "AI + Human in the Loop" workflow where AI handles routine processing and humans intervene for edge cases.
+This is a **frontend-only demo application** that simulates an AI-driven insurance claims processing pipeline. When a policyholder (who ALREADY has an insurance policy) experiences an incident (car accident, property damage, medical expense, etc.), they file a claim. The AI system processes the claim through multiple stages — document extraction, policy validation, external data enrichment, fraud detection, and payout estimation — then presents its findings and recommendation to a HUMAN claims adjuster who makes the FINAL decision on every claim.
+
+**KEY PRINCIPLE: Human Always Decides.** The AI processes, analyzes, and recommends. But a human adjuster ALWAYS makes the final decision — approve, deny, partial approve, request more info, or escalate to investigation. Even high-confidence AI approvals require human confirmation. The AI makes the human's job faster, not unnecessary.
 
 **CRITICAL:** There is NO real AI, ML, OCR, NLP, or backend. Everything is simulated using:
 
 * Hardcoded mock data
 * Simple string matching for document classification
-* JavaScript if/else logic for validations
+* JavaScript if/else logic for validations and fraud detection
 * `setTimeout` timers for processing animations
-* Math formulas for risk score calculations
-
-The goal is to make the demo LOOK like a real AI system with impressive animations, realistic data, and a believable workflow.
+* Math formulas for fraud scores and payout calculations
 
 ---
 
@@ -23,14 +19,14 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
 
 | Technology | Purpose |
 | --- | --- |
-| **React 18+** | UI framework (functional components + hooks ONLY, no class components) |
+| **React 18+** | UI framework (functional components + hooks ONLY) |
 | **React Router v6** | Client-side routing |
-| **Tailwind CSS** | Styling (utility-first, no custom CSS files unless absolutely necessary) |
+| **Tailwind CSS** | Styling (utility-first) |
 | **Recharts** | Charts and data visualization |
-| **Lucide React** | Icon library (import icons like `import { Home } from "lucide-react"`) |
-| **React Context API** | Global state management (`ApplicationContext` + `SettingsContext`) |
+| **Lucide React** | Icon library |
+| **React Context API** | Global state management (`ClaimsContext` + `SettingsContext`) |
 
-> **DO NOT** install or use any libraries not listed above. No Redux, no Axios, no Material UI, no Ant Design, no Chart.js, no external animation libraries, no form libraries like Formik or React Hook Form.
+> **DO NOT** install or use any libraries not listed above.
 
 ---
 
@@ -38,19 +34,19 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
 
 | # | Screen Name | Route | Description |
 | --- | --- | --- | --- |
-| 1 | Dashboard/Overview | `/` | KPI cards, charts, recent applications table |
-| 2 | Application Submission | `/applications/new` | Multi-step wizard form (4 steps) with document upload |
-| 3 | Document Intake & Classification | `/applications/:appId/documents` | Simulated AI document processing with animations |
-| 4 | First Validation Layer | `/applications/:appId/validation` | Automated completeness check with scan animation |
-| 5 | External Data Fetch | `/applications/:appId/external-data` | Simulated API calls to external data sources |
-| 6 | Checklist Validation | `/applications/:appId/checklist` | Configurable checklist (documentation, eligibility, compliance) |
-| 7 | Risk Assessment | `/applications/:appId/risk-assessment` | Multi-model risk scoring with gauges and decision |
-| 8 | STP / Auto-Approval | `/applications/:appId/stp` | Auto-approval flow with animation and human confirmation |
-| 9 | Human Review Queue | `/review-queue` | Table of all flagged applications for review |
-| 10 | Human Review Detail | `/review/:appId` | Full case view with AI recommendations + decision panel |
-| 11 | Policy Issuance & Binding | `/applications/:appId/policy-issuance` | Policy document generation and binding confirmation |
-| 12 | Audit Log | `/audit-log` or `/applications/:appId/audit` | Comprehensive decision log (global or per-application) |
-| 13 | Feedback Loop | `/feedback` | AI model performance metrics and human correction tracking |
+| 1 | Dashboard/Overview | `/` | KPI cards, charts, recent claims table |
+| 2 | Claim Submission | `/claims/new` | Multi-step wizard: claimant/policy info, incident details, documents, review |
+| 3 | Document Intake & Classification | `/claims/:claimId/documents` | Simulated AI processing of claim documents |
+| 4 | Policy Validation | `/claims/:claimId/validation` | Validates claim against existing policy (active? covered? within limits?) |
+| 5 | External Data Enrichment | `/claims/:claimId/external-data` | Simulated API calls to police, repair cost, weather, fraud databases |
+| 6 | Fraud Detection & Analysis | `/claims/:claimId/fraud-detection` | Fraud score, red flags, claim timeline, pattern analysis |
+| 7 | Payout Estimation | `/claims/:claimId/payout-estimation` | Step-by-step payout calculation with waterfall chart |
+| 8 | AI Summary & Recommendation | `/claims/:claimId/ai-summary` | Consolidated findings + AI recommendation hand-off |
+| 9 | Claims Review Queue | `/review-queue` | All claims awaiting human review, prioritized |
+| 10 | Human Review & Decision | `/review/:claimId` | Full case view + adjuster decision panel |
+| 11 | Settlement / Denial Issuance | `/claims/:claimId/settlement` | Generate settlement letter, denial notice, or investigation referral |
+| 12 | Audit Log | `/audit-log` or `/claims/:claimId/audit` | Comprehensive decision log |
+| 13 | Feedback Loop | `/feedback` | AI accuracy metrics, human corrections, model retraining |
 | 14 | Settings | `/settings` | Configurable thresholds, checklist toggles, system preferences |
 
 ---
@@ -61,22 +57,22 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
 /src
   /components
     /Layout
-      Layout.jsx                    # Main layout wrapper (sidebar + top nav + content area)
-      Sidebar.jsx                   # Left sidebar navigation
-      TopNav.jsx                    # Top navigation bar
+      Layout.jsx
+      Sidebar.jsx
+      TopNav.jsx
     /Dashboard
       DashboardPage.jsx
       KPICard.jsx
-      ApplicationsChart.jsx
-      RiskDistributionChart.jsx
-      RecentApplicationsTable.jsx
+      ClaimsChart.jsx
+      SeverityDistributionChart.jsx
+      RecentClaimsTable.jsx
       QuickActions.jsx
-    /ApplicationForm
-      ApplicationFormPage.jsx
+    /ClaimForm
+      ClaimFormPage.jsx
       FormStepper.jsx
-      StepPersonalInfo.jsx
-      StepInsuranceDetails.jsx
-      StepDocumentUpload.jsx
+      StepClaimantPolicy.jsx
+      StepIncidentDetails.jsx
+      StepSupportingDocuments.jsx
       StepReviewSubmit.jsx
       SuccessModal.jsx
     /DocumentIntake
@@ -85,8 +81,8 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
       DocumentProcessingCard.jsx
       ExtractedFieldsTable.jsx
       ProcessingSummary.jsx
-    /Validation
-      ValidationPage.jsx
+    /PolicyValidation
+      PolicyValidationPage.jsx
       ValidationScanBar.jsx
       ValidationCategoryCard.jsx
       ValidationCheckRow.jsx
@@ -99,22 +95,27 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
       TechnicalDetailsPanel.jsx
       EnrichmentSummary.jsx
       RiskImpactPreview.jsx
-    /Checklist
-      ChecklistPage.jsx
-      ChecklistSection.jsx
-      ChecklistItem.jsx
-      ChecklistSummary.jsx
-    /RiskAssessment
-      RiskAssessmentPage.jsx
-      RiskGauge.jsx
-      RiskFactorsPanel.jsx
-      ConfidenceDecisionBanner.jsx
-      AIRecommendation.jsx
-    /STP
-      STPPage.jsx
-      ApprovalAnimation.jsx
-      PolicySummaryCard.jsx
-      FinalConfirmation.jsx
+    /FraudDetection
+      FraudDetectionPage.jsx
+      FraudScoreGauge.jsx
+      RedFlagCard.jsx
+      ClaimTimeline.jsx
+      PatternAnalysis.jsx
+      FraudFactorsChart.jsx
+      FraudSummary.jsx
+    /PayoutEstimation
+      PayoutEstimationPage.jsx
+      PayoutSummaryCard.jsx
+      WaterfallChart.jsx
+      PayoutStepTable.jsx
+      ItemizedBreakdown.jsx
+      ComparableClaims.jsx
+    /AISummary
+      AISummaryPage.jsx
+      ExecutiveSummary.jsx
+      PipelineSummaryPanel.jsx
+      DocumentViewer.jsx
+      AIReasoningNotes.jsx
     /ReviewQueue
       ReviewQueuePage.jsx
       QueueStatsBar.jsx
@@ -122,14 +123,17 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
       QueueTable.jsx
     /HumanReview
       HumanReviewDetailPage.jsx
-      ApplicantSummary.jsx
-      AIRiskSummaryBar.jsx
+      ClaimantSummary.jsx
       AIRecommendationCard.jsx
-      FlaggedFactorsPanel.jsx
+      PayoutBreakdownPanel.jsx
+      FraudAnalysisPanel.jsx
+      DocumentsPanel.jsx
       DecisionPanel.jsx
-    /PolicyIssuance
-      PolicyIssuancePage.jsx
-      PolicyDocument.jsx
+    /Settlement
+      SettlementPage.jsx
+      SettlementLetter.jsx
+      DenialNotice.jsx
+      InvestigationReferral.jsx
       IssuanceAnimation.jsx
     /AuditLog
       AuditLogPage.jsx
@@ -141,11 +145,12 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
       PerformanceMetrics.jsx
       AccuracyTrendChart.jsx
       OverrideBreakdownCharts.jsx
+      PayoutAccuracyChart.jsx
       CorrectionsTable.jsx
       RetrainingStatusCard.jsx
     /Settings
       SettingsPage.jsx
-      RiskThresholdsTab.jsx
+      ClaimsThresholdsTab.jsx
       ChecklistConfigTab.jsx
       NotificationSettingsTab.jsx
       SystemPreferencesTab.jsx
@@ -156,12 +161,13 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
       FileUploadZone.jsx
       StatusBadge.jsx
       Toast.jsx
+      SemiCircleGauge.jsx
   /context
-    ApplicationContext.jsx
+    ClaimsContext.jsx
     SettingsContext.jsx
   /data
     mockData.js
-    mockApplicantData.js
+    mockPolicies.js
     externalDataSources.js
     externalDataMocks.js
     mockAuditData.js
@@ -170,30 +176,24 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
     defaultSettings.js
   /utils
     validationEngine.js
+    policyValidator.js
     documentExtractor.js
     documentConfidence.js
     mockDocumentGenerator.js
+    fraudEngine.js
+    payoutCalculator.js
     riskCalculations.js
     checklistEngine.js
-    policyGenerator.js
     priorityEngine.js
     enrichmentCalculations.js
-    formatters.js                  # Currency, phone, date formatting utilities
+    formatters.js
   /constants
     usStates.js
     documentKeywordMap.js
-    insuranceFieldConfig.js
-  /cursor-prompts                  # Spec files for each screen (not part of the app)
-    01-dashboard.md
-    02-application-form.md
-    03-document-intake.md
-    04-first-validation.md
-    05-external-data-fetch.md
-    06-09-checklist-risk-stp-queue.md
-    10-14-review-policy-audit-feedback-settings.md
+    claimFieldConfig.js
   App.jsx
   index.jsx
-  index.css                        # Tailwind imports + any global CSS animations
+  index.css
 
 ```
 
@@ -201,50 +201,43 @@ The goal is to make the demo LOOK like a real AI system with impressive animatio
 
 ## GLOBAL STATE ARCHITECTURE
 
-### 1. ApplicationContext — The Single Source of Truth for ALL Application Data
+### 1. ClaimsContext — The Single Source of Truth for ALL Claim Data
 
 ```jsx
-// /src/context/ApplicationContext.jsx
+// /src/context/ClaimsContext.jsx
 
 import { createContext, useContext, useState } from "react";
-import { initialApplications } from "../data/mockData";
+import { initialClaims } from "../data/mockData";
 
-const ApplicationContext = createContext();
+const ClaimsContext = createContext();
 
-export const ApplicationProvider = ({ children }) => {
-  const [applications, setApplications] = useState(initialApplications);
+export const ClaimsProvider = ({ children }) => {
+  const [claims, setClaims] = useState(initialClaims);
 
-  // Add a brand new application (from Screen 2 submission)
-  const addApplication = (newApp) => {
-    setApplications((prev) => [newApp, ...prev]);
+  const addClaim = (newClaim) => {
+    setClaims((prev) => [newClaim, ...prev]);
   };
 
-  // Update an existing application by ID
-  // Use this for EVERYTHING: status changes, adding audit logs, storing risk scores, etc.
-  const updateApplication = (appId, updates) => {
-    setApplications((prev) =>
-      prev.map((app) => {
-        if (app.id !== appId) return app;
-        // If updates is a function, call it with the current app
+  const updateClaim = (claimId, updates) => {
+    setClaims((prev) =>
+      prev.map((claim) => {
+        if (claim.id !== claimId) return claim;
         if (typeof updates === "function") {
-          return { ...app, ...updates(app) };
+          return { ...claim, ...updates(claim) };
         }
-        return { ...app, ...updates };
+        return { ...claim, ...updates };
       })
     );
   };
 
-  // Get a single application by ID
-  const getApplication = (appId) => {
-    return applications.find((app) => app.id === appId) || null;
+  const getClaim = (claimId) => {
+    return claims.find((c) => c.id === claimId) || null;
   };
 
-  // Add an entry to an application's audit log
-  // This is used by EVERY screen — call it whenever a significant action happens
-  const addAuditLogEntry = (appId, entry) => {
-    updateApplication(appId, (app) => ({
+  const addAuditLogEntry = (claimId, entry) => {
+    updateClaim(claimId, (claim) => ({
       auditLog: [
-        ...(app.auditLog || []),
+        ...(claim.auditLog || []),
         {
           ...entry,
           timestamp: entry.timestamp || new Date().toISOString(),
@@ -254,72 +247,56 @@ export const ApplicationProvider = ({ children }) => {
   };
 
   return (
-    <ApplicationContext.Provider
-      value={{
-        applications,
-        addApplication,
-        updateApplication,
-        getApplication,
-        addAuditLogEntry,
-      }}
+    <ClaimsContext.Provider
+      value={{ claims, addClaim, updateClaim, getClaim, addAuditLogEntry }}
     >
       {children}
-    </ApplicationContext.Provider>
+    </ClaimsContext.Provider>
   );
 };
 
-export const useApplications = () => {
-  const context = useContext(ApplicationContext);
-  if (!context) {
-    throw new Error("useApplications must be used within ApplicationProvider");
-  }
+export const useClaims = () => {
+  const context = useContext(ClaimsContext);
+  if (!context) throw new Error("useClaims must be used within ClaimsProvider");
   return context;
 };
 
 ```
 
-**HOW OTHER SCREENS USE THIS:**
+**HOW SCREENS USE THIS:**
 
-```jsx
-// Reading an application:
-const { getApplication } = useApplications();
-const app = getApplication("APP-1042");
+```javascript
+// Read a claim:
+const { getClaim } = useClaims();
+const claim = getClaim("CLM-1042");
 
-// Updating an application's status:
-const { updateApplication } = useApplications();
-updateApplication("APP-1042", { status: "In Review" });
+// Update claim status:
+const { updateClaim } = useClaims();
+updateClaim("CLM-1042", { status: "Under Review" });
 
-// Adding complex nested data:
-updateApplication("APP-1042", {
-  riskAssessment: { scores: {...}, recommendation: {...} }
-});
+// Store complex data:
+updateClaim("CLM-1042", { fraudAnalysis: { fraudScore: 34, redFlags: [] } });
 
-// Adding audit log:
-const { addAuditLogEntry } = useApplications();
-addAuditLogEntry("APP-1042", {
-  action: "risk_assessment_completed",
-  details: "Confidence: 82. STP Eligible: true",
+// Add audit log:
+const { addAuditLogEntry } = useClaims();
+addAuditLogEntry("CLM-1042", {
+  action: "fraud_analysis_completed",
+  details: "Fraud score: 34/100. 2 warnings, 0 critical flags.",
   actor: "AI System"
 });
 
-// Adding a new application (from Screen 2):
-const { addApplication } = useApplications();
-addApplication({
-  id: "APP-1050",
+// Add new claim (from Screen 2):
+const { addClaim } = useClaims();
+addClaim({
+  id: "CLM-1050",
   name: "Sarah Johnson",
-  type: "Home",
-  date: "Mar 10, 2026",
-  riskScore: 25,
-  status: "Pending",
-  personalInfo: {...},
-  insuranceDetails: {...},
-  documents: [...],
-  auditLog: [{ action: "application_submitted", ... }]
+  type: "Property Damage",
+  // ...
 });
 
 ```
 
-### 2. SettingsContext — Configurable Thresholds Read by Multiple Screens
+### 2. SettingsContext — Configurable Thresholds
 
 ```jsx
 // /src/context/SettingsContext.jsx
@@ -349,9 +326,7 @@ export const SettingsProvider = ({ children }) => {
 
 export const useSettings = () => {
   const context = useContext(SettingsContext);
-  if (!context) {
-    throw new Error("useSettings must be used within SettingsProvider");
-  }
+  if (!context) throw new Error("useSettings must be used within SettingsProvider");
   return context;
 };
 
@@ -361,41 +336,52 @@ export const useSettings = () => {
 // /src/data/defaultSettings.js
 
 export const defaultSettings = {
-  // ── Risk Thresholds ──
-  stpThreshold: 75,             // Confidence score >= this → eligible for auto-approval
-  lowRiskMax: 30,               // Risk score 0-30 = Low Risk (green)
-  mediumRiskMax: 55,            // Risk score 31-55 = Medium Risk (yellow)
-  highRiskMax: 75,              // Risk score 56-75 = High Risk (orange)
-                                 // Risk score 76-100 = Critical (red)
-  minCreditScore: 580,          // Minimum credit score for eligibility
-  maxFraudScore: 70,            // Above this → auto-flag for review
-  maxClaimsPredictionForSTP: 40,// Claims prediction must be below this for STP
-  maxCoverageAutoApproval: 5000000, // $5M max for auto-approval
+  // ── Fraud Thresholds ──
+  fraudScoreHighThreshold: 70,        // Above this → recommend investigation
+  fraudScoreMediumThreshold: 40,      // Above this → flag for careful review
 
-  // ── Checklist Toggles (configurable items only) ──
+  // ── Confidence Thresholds ──
+  highConfidenceThreshold: 80,        // Above this → AI recommends approve
+  lowConfidenceThreshold: 40,         // Below this → AI recommends investigate/deny
+
+  // ── Payout Thresholds ──
+  autoPayoutLimit: 10000,             // Claims below this + high confidence → quick approval
+  seniorReviewThreshold: 100000,      // Claims above this → require senior adjuster
+
+  // ── Amount Inflation Detection ──
+  amountInflationWarning: 20,         // % above fair value → warning flag
+  amountInflationCritical: 50,        // % above fair value → critical flag
+
+  // ── Claims Velocity ──
+  maxClaimsPerYear: 3,                // More than this → review flag
+
+  // ── Depreciation Rates ──
+  autoDepreciationRate: 8,            // % for auto claims
+  propertyDepreciationRate: 5,        // % for property claims
+
+  // ── Co-insurance ──
+  defaultCoInsuranceRate: 20,         // % policyholder share (health claims)
+
+  // ── Checklist Toggles ──
   checklistToggles: {
-    doc_confidence: true,        // Document Classification Confidence ≥ 80%
-    doc_external_data: true,     // External Data Sources Successfully Queried
-    elig_credit: true,           // Credit Score ≥ minimum
-    elig_bankruptcy: true,       // No Recent Bankruptcies
-    elig_driving: true,          // No Major Driving Violations (Auto)
-    elig_vehicle_age: true,      // Vehicle Year ≥ 1990 (Auto)
-    elig_flood: true,            // Not in High-Risk Flood Zone (Home)
-    elig_property_age: true,     // Property Built After 1950 (Home)
-    elig_age_life: true,         // Applicant Under 70 (Life)
-    elig_liens: true,            // No Outstanding Liens (Commercial)
-    elig_coverage: true,         // Coverage Amount Within Range
+    doc_confidence: true,
+    doc_external_data: true,
+    fraud_auto_flag: true,
+    claims_velocity: true,
+    amount_inflation: true,
+    weather_verification: true,
+    policy_active: true,              // cannot be disabled
+    incident_covered: true,           // cannot be disabled
   },
 
   // ── Notification Settings ──
   emailNotificationsEnabled: true,
-  notifyOnNewApplication: true,
-  notifyOnHighPriorityFlag: true,
-  notifyOnSTPApproval: false,
-  notifyOnHumanReviewRequired: true,
-  notifyOnInfoRequested: true,
+  notifyOnNewClaim: true,
+  notifyOnHighPriorityFraud: true,
+  notifyOnClaimReadyForReview: true,
+  notifyOnSettlementIssued: false,
   escalationTimeHours: 4,
-  escalationRecipient: "senior_underwriter@company.com",
+  escalationRecipient: "senior_adjuster@company.com",
 
   // ── System Preferences ──
   defaultAssignee: "Unassigned",
@@ -407,50 +393,27 @@ export const defaultSettings = {
 
 ```
 
-**HOW OTHER SCREENS USE SETTINGS (THIS IS CRITICAL):**
+**HOW SCREENS USE SETTINGS (CRITICAL — NEVER HARDCODE):**
 
 ```javascript
-// Screen 7 — Risk Assessment: Reading STP threshold
+// Screen 6 — Fraud Detection:
 const { settings } = useSettings();
-const stpEligible = confidenceScore >= settings.stpThreshold;
-// WRONG: const stpEligible = confidenceScore >= 75;  ← DO NOT HARDCODE
+const isHighFraud = fraudScore >= settings.fraudScoreHighThreshold;
+// WRONG: const isHighFraud = fraudScore >= 70;
 
-// Screen 6 — Checklist: Checking if an item is enabled
-const { settings } = useSettings();
-if (settings.checklistToggles.elig_credit) {
-  // Run the credit score check
-} else {
-  // Mark as "N/A" (skipped)
-}
+// Screen 7 — Payout Estimation:
+const depRate = claimType === "Auto Collision"
+  ? settings.autoDepreciationRate / 100
+  : settings.propertyDepreciationRate / 100;
+// WRONG: const depRate = 0.08;
 
-// Screen 4 — Validation: Reading credit minimum
-const { settings } = useSettings();
-const creditPassed = creditScore >= settings.minCreditScore;
-// WRONG: const creditPassed = creditScore >= 580;  ← DO NOT HARDCODE
+// Screen 8 — AI Summary:
+const isHighConfidence = confidence >= settings.highConfidenceThreshold;
+// WRONG: const isHighConfidence = confidence >= 80;
 
-```
-
-### 3. Toast Notification System
-
-Create a simple toast system that any screen can call:
-
-```jsx
-// /src/context/ToastContext.jsx (optional — or just use a shared component)
-
-// Simple approach: create a Toast component in /shared/Toast.jsx
-// and manage toast state in a context or use a simple event emitter
-
-// Minimum implementation:
-export const useToast = () => {
-  const [toast, setToast] = useState(null);
-
-  const showToast = (message, type = "success") => {
-    setToast({ message, type }); // type: "success" | "error" | "warning" | "info"
-    setTimeout(() => setToast(null), 3000); // auto-dismiss after 3 seconds
-  };
-
-  return { toast, showToast };
-};
+// Screen 9 — Review Queue:
+const isQuickApproval = confidence >= settings.highConfidenceThreshold
+  && claimedAmount <= settings.autoPayoutLimit;
 
 ```
 
@@ -462,20 +425,20 @@ export const useToast = () => {
 // /src/App.jsx
 
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { ApplicationProvider } from "./context/ApplicationContext";
+import { ClaimsProvider } from "./context/ClaimsContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import Layout from "./components/Layout/Layout";
 import DashboardPage from "./components/Dashboard/DashboardPage";
-import ApplicationFormPage from "./components/ApplicationForm/ApplicationFormPage";
+import ClaimFormPage from "./components/ClaimForm/ClaimFormPage";
 import DocumentIntakePage from "./components/DocumentIntake/DocumentIntakePage";
-import ValidationPage from "./components/Validation/ValidationPage";
+import PolicyValidationPage from "./components/PolicyValidation/PolicyValidationPage";
 import ExternalDataPage from "./components/ExternalData/ExternalDataPage";
-import ChecklistPage from "./components/Checklist/ChecklistPage";
-import RiskAssessmentPage from "./components/RiskAssessment/RiskAssessmentPage";
-import STPPage from "./components/STP/STPPage";
+import FraudDetectionPage from "./components/FraudDetection/FraudDetectionPage";
+import PayoutEstimationPage from "./components/PayoutEstimation/PayoutEstimationPage";
+import AISummaryPage from "./components/AISummary/AISummaryPage";
 import ReviewQueuePage from "./components/ReviewQueue/ReviewQueuePage";
 import HumanReviewDetailPage from "./components/HumanReview/HumanReviewDetailPage";
-import PolicyIssuancePage from "./components/PolicyIssuance/PolicyIssuancePage";
+import SettlementPage from "./components/Settlement/SettlementPage";
 import AuditLogPage from "./components/AuditLog/AuditLogPage";
 import FeedbackPage from "./components/Feedback/FeedbackPage";
 import SettingsPage from "./components/Settings/SettingsPage";
@@ -483,29 +446,29 @@ import SettingsPage from "./components/Settings/SettingsPage";
 function App() {
   return (
     <SettingsProvider>
-      <ApplicationProvider>
+      <ClaimsProvider>
         <Router>
           <Layout>
             <Routes>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/applications/new" element={<ApplicationFormPage />} />
-              <Route path="/applications/:appId/documents" element={<DocumentIntakePage />} />
-              <Route path="/applications/:appId/validation" element={<ValidationPage />} />
-              <Route path="/applications/:appId/external-data" element={<ExternalDataPage />} />
-              <Route path="/applications/:appId/checklist" element={<ChecklistPage />} />
-              <Route path="/applications/:appId/risk-assessment" element={<RiskAssessmentPage />} />
-              <Route path="/applications/:appId/stp" element={<STPPage />} />
+              <Route path="/claims/new" element={<ClaimFormPage />} />
+              <Route path="/claims/:claimId/documents" element={<DocumentIntakePage />} />
+              <Route path="/claims/:claimId/validation" element={<PolicyValidationPage />} />
+              <Route path="/claims/:claimId/external-data" element={<ExternalDataPage />} />
+              <Route path="/claims/:claimId/fraud-detection" element={<FraudDetectionPage />} />
+              <Route path="/claims/:claimId/payout-estimation" element={<PayoutEstimationPage />} />
+              <Route path="/claims/:claimId/ai-summary" element={<AISummaryPage />} />
               <Route path="/review-queue" element={<ReviewQueuePage />} />
-              <Route path="/review/:appId" element={<HumanReviewDetailPage />} />
-              <Route path="/applications/:appId/policy-issuance" element={<PolicyIssuancePage />} />
+              <Route path="/review/:claimId" element={<HumanReviewDetailPage />} />
+              <Route path="/claims/:claimId/settlement" element={<SettlementPage />} />
               <Route path="/audit-log" element={<AuditLogPage />} />
-              <Route path="/applications/:appId/audit" element={<AuditLogPage />} />
+              <Route path="/claims/:claimId/audit" element={<AuditLogPage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Routes>
           </Layout>
         </Router>
-      </ApplicationProvider>
+      </ClaimsProvider>
     </SettingsProvider>
   );
 }
@@ -513,8 +476,6 @@ function App() {
 export default App;
 
 ```
-
-> **NOTE:** `SettingsProvider` wraps `ApplicationProvider` because ApplicationContext might need to read settings. Both wrap the Router.
 
 ---
 
@@ -532,18 +493,10 @@ const Layout = ({ children }) => {
 
   return (
     <div className="flex h-screen bg-gray-50">
-      {/* Sidebar */}
       <Sidebar isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
-
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Navigation */}
         <TopNav onMenuToggle={() => setSidebarOpen(!sidebarOpen)} />
-
-        {/* Page Content */}
-        <main className="flex-1 overflow-y-auto p-6">
-          {children}
-        </main>
+        <main className="flex-1 overflow-y-auto p-6">{children}</main>
       </div>
     </div>
   );
@@ -555,29 +508,21 @@ export default Layout;
 
 ---
 
-## SIDEBAR COMPONENT
+## SIDEBAR NAVIGATION
 
 ```jsx
 // /src/components/Layout/Sidebar.jsx
 
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
-  FilePlus,
-  ClipboardList,
-  UserCheck,
-  FileText,
-  BarChart3,
-  MessageSquare,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
+  LayoutDashboard, FilePlus, ClipboardList, FileText,
+  BarChart3, Settings, ChevronLeft, ChevronRight,
 } from "lucide-react";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "New Application", icon: FilePlus, path: "/applications/new" },
-  { label: "Review Queue", icon: ClipboardList, path: "/review-queue" },
+  { label: "File New Claim", icon: FilePlus, path: "/claims/new" },
+  { label: "Claims Review Queue", icon: ClipboardList, path: "/review-queue" },
   { label: "Audit Log", icon: FileText, path: "/audit-log" },
   { label: "Feedback & Analytics", icon: BarChart3, path: "/feedback" },
   { label: "Settings", icon: Settings, path: "/settings" },
@@ -587,60 +532,39 @@ const Sidebar = ({ isOpen, onToggle }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Determine which nav item is active
   const isActive = (path) => {
     if (path === "/") return location.pathname === "/";
     return location.pathname.startsWith(path);
   };
 
   return (
-    <aside
-      className={`${
-        isOpen ? "w-64" : "w-20"
-      } bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}
-    >
-      {/* Logo / App Name */}
+    <aside className={`${isOpen ? "w-64" : "w-20"} bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}>
       <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200">
-        {isOpen && (
-          <h1 className="text-xl font-bold text-blue-600">UnderwriteAI</h1>
-        )}
-        {!isOpen && (
-          <h1 className="text-xl font-bold text-blue-600 mx-auto">UA</h1>
-        )}
-        <button
-          onClick={onToggle}
-          className="p-1 rounded-md hover:bg-gray-100 text-gray-500"
-        >
+        {isOpen && <h1 className="text-xl font-bold text-blue-600">ClaimsAI</h1>}
+        {!isOpen && <h1 className="text-xl font-bold text-blue-600 mx-auto">CA</h1>}
+        <button onClick={onToggle} className="p-1 rounded-md hover:bg-gray-100 text-gray-500">
           {isOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
         </button>
       </div>
-
-      {/* Navigation Links */}
       <nav className="flex-1 py-4">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
           return (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
+            <button key={item.path} onClick={() => navigate(item.path)}
               className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-blue-50 text-blue-700 border-r-3 border-blue-700"
+                active ? "bg-blue-50 text-blue-700 border-r-3 border-blue-700"
                   : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-              }`}
-            >
+              }`}>
               <Icon size={20} />
               {isOpen && <span>{item.label}</span>}
             </button>
           );
         })}
       </nav>
-
-      {/* Bottom: Collapsed info */}
       {isOpen && (
         <div className="p-4 border-t border-gray-200">
-          <p className="text-xs text-gray-400">AI Underwriting Demo v1.0</p>
+          <p className="text-xs text-gray-400">ClaimsAI Demo v1.0</p>
         </div>
       )}
     </aside>
@@ -663,32 +587,19 @@ import { Bell, Menu } from "lucide-react";
 const TopNav = ({ onMenuToggle }) => {
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6">
-      {/* Left: Mobile menu button */}
-      <button
-        onClick={onMenuToggle}
-        className="lg:hidden p-2 rounded-md hover:bg-gray-100"
-      >
+      <button onClick={onMenuToggle} className="lg:hidden p-2 rounded-md hover:bg-gray-100">
         <Menu size={20} />
       </button>
-
-      {/* Right: Notifications + User */}
       <div className="flex items-center gap-4 ml-auto">
-        {/* Notification Bell */}
         <button className="relative p-2 rounded-full hover:bg-gray-100">
           <Bell size={20} className="text-gray-600" />
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 rounded-full text-white text-xs flex items-center justify-center">
-            3
-          </span>
+          <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 rounded-full text-white text-xs flex items-center justify-center">3</span>
         </button>
-
-        {/* User Avatar + Name */}
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-semibold">
-            JD
-          </div>
+          <div className="w-9 h-9 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-semibold">JD</div>
           <div className="hidden sm:block">
             <p className="text-sm font-medium text-gray-900">John Doe</p>
-            <p className="text-xs text-gray-500">Senior Underwriter</p>
+            <p className="text-xs text-gray-500">Senior Claims Adjuster</p>
           </div>
         </div>
       </div>
@@ -709,286 +620,371 @@ export default TopNav;
 
 // ── KPI Data (Dashboard) ──
 export const kpiData = {
-  totalApplications: { value: 1247, change: 12, direction: "up", isPositive: true },
-  pendingReview: { value: 83, change: 5, direction: "up", isPositive: false },
-  autoApproved: { value: 948, change: 18, direction: "up", isPositive: true },
-  flaggedForReview: { value: 156, change: 8, direction: "down", isPositive: true },
-  rejected: { value: 60, change: 3, direction: "down", isPositive: true },
+  totalClaims: { value: 892, change: 8, direction: "up", isPositive: true },
+  openClaims: { value: 67, change: 5, direction: "up", isPositive: false },
+  aiProcessed: { value: 614, change: 18, direction: "up", isPositive: true },
+  flaggedSuspicious: { value: 89, change: 8, direction: "down", isPositive: true },
+  deniedClaims: { value: 42, change: 3, direction: "down", isPositive: true },
 };
 
-// ── Chart Data (Dashboard) ──
-export const applicationsTrendData = [
-  { date: "Mar 4", submitted: 45, autoApproved: 30, flagged: 10 },
-  { date: "Mar 5", submitted: 52, autoApproved: 40, flagged: 8 },
-  { date: "Mar 6", submitted: 38, autoApproved: 28, flagged: 7 },
-  { date: "Mar 7", submitted: 65, autoApproved: 50, flagged: 12 },
-  { date: "Mar 8", submitted: 70, autoApproved: 55, flagged: 11 },
-  { date: "Mar 9", submitted: 55, autoApproved: 42, flagged: 9 },
-  { date: "Mar 10", submitted: 62, autoApproved: 48, flagged: 10 },
+// ── Chart Data ──
+export const claimsTrendData = [
+  { date: "Mar 4", filed: 45, aiProcessed: 30, flagged: 10 },
+  { date: "Mar 5", filed: 52, aiProcessed: 40, flagged: 8 },
+  { date: "Mar 6", filed: 38, aiProcessed: 28, flagged: 7 },
+  { date: "Mar 7", filed: 65, aiProcessed: 50, flagged: 12 },
+  { date: "Mar 8", filed: 70, aiProcessed: 55, flagged: 11 },
+  { date: "Mar 9", filed: 55, aiProcessed: 42, flagged: 9 },
+  { date: "Mar 10", filed: 62, aiProcessed: 48, flagged: 10 },
 ];
 
-export const riskDistributionData = [
-  { name: "Low Risk", value: 58, color: "#22C55E" },
-  { name: "Medium Risk", value: 27, color: "#F59E0B" },
-  { name: "High Risk", value: 12, color: "#F97316" },
-  { name: "Critical", value: 3, color: "#EF4444" },
+export const severityDistributionData = [
+  { name: "Minor Claim", value: 58, color: "#22C55E" },
+  { name: "Moderate Claim", value: 27, color: "#F59E0B" },
+  { name: "Major Claim", value: 12, color: "#F97316" },
+  { name: "Catastrophic", value: 3, color: "#EF4444" },
 ];
 
-// ── Initial Applications (shown in Dashboard table + used across the app) ──
-// EVERY application object follows this shape.
-// New applications created in Screen 2 will also follow this shape.
-export const initialApplications = [
+// ── CLAIM OBJECT SHAPE ──
+// Every claim follows this structure. New claims from Screen 2 also follow this.
+export const initialClaims = [
   {
-    id: "APP-1042",
+    id: "CLM-1042",
     name: "Sarah Johnson",
-    type: "Home",
+    type: "Property Damage",
     date: "Mar 10, 2026",
-    riskScore: 25,
-    status: "Auto-Approved",
-    personalInfo: {
+    riskScore: 12,
+    status: "Approved",
+    claimedAmount: 15000,
+    policyNumber: "POL-2024-482917",
+    claimantInfo: {
       firstName: "Sarah", lastName: "Johnson",
       dateOfBirth: "01/15/1990", age: 36, gender: "Female",
       email: "sarah@email.com", phone: "5551234567",
       addressLine1: "123 Oak Street", addressLine2: "",
-      city: "Portland", state: "OR", zipCode: "97201", ssnLast4: "4521"
+      city: "Portland", state: "OR", zipCode: "97201", ssnLast4: "4521",
+      policyNumber: "POL-2024-482917", policyType: "Home/Property",
+      policyStartDate: "2024-01-15"
     },
-    insuranceDetails: {
-      insuranceType: "Home", coverageAmount: "500000",
-      policyStartDate: "2026-04-01", paymentFrequency: "Monthly",
-      hasPreviousInsurance: true, previousInsurerName: "StateFarm",
-      propertyType: "Single Family", yearBuilt: "2005",
-      squareFootage: "2100", numberOfStories: "2",
-      constructionType: "Wood Frame",
-      hasSecuritySystem: true, hasFireAlarm: true, hasSwimmingPool: false
+    incidentDetails: {
+      incidentDate: "2026-03-08", incidentTime: "14:30",
+      incidentLocation: "123 Oak Street, Portland, OR 97201",
+      incidentDescription: "Severe windstorm caused significant damage to the roof and exterior siding. Multiple shingles torn off, gutter system damaged, and one tree limb fell onto the front porch causing structural damage to the porch roof.",
+      incidentType: "Storm/Wind",
+      claimedAmount: "15000",
+      policeInvolved: false, reportNumber: "",
+      witnesses: false, numberOfWitnesses: 0,
+      reportedToOtherInsurer: false,
+      affectedAreas: ["Roof", "Exterior", "Landscaping"],
+      isHabitable: true,
+      emergencyRepairsDone: true, emergencyRepairCost: "1200"
     },
     documents: [
-      { fileName: "property_deed_main_st.pdf", size: "3.2 MB", type: "Property Deed", confidence: 92 },
-      { fileName: "home_inspection_feb2026.pdf", size: "5.7 MB", type: "Home Inspection Report", confidence: 89 },
-      { fileName: "homeowners_insurance_dec.pdf", size: "1.3 MB", type: "Current Insurance Declaration", confidence: 87 }
+      { fileName: "storm_incident_report.pdf", size: "2.1 MB", type: "Incident Report", confidence: 91 },
+      { fileName: "roof_damage_photos.jpg", size: "5.7 MB", type: "Photos of Damage", confidence: 79 },
+      { fileName: "contractor_estimate.pdf", size: "1.3 MB", type: "Repair Estimate", confidence: 88 }
     ],
     auditLog: [],
-    // These get populated as the application moves through the pipeline:
+    documentProcessing: null,
     validationResults: null,
     externalData: null,
-    checklistResults: null,
-    riskAssessment: null,
+    fraudAnalysis: null,
+    payoutEstimation: null,
+    aiSummary: null,
     humanReview: null,
-    policy: null
+    settlement: null
   },
   {
-    id: "APP-1041",
+    id: "CLM-1041",
     name: "Michael Chen",
-    type: "Auto",
+    type: "Auto Collision",
     date: "Mar 10, 2026",
     riskScore: 72,
-    status: "In Review",
-    personalInfo: {
+    status: "Under Review",
+    claimedAmount: 28500,
+    policyNumber: "POL-2023-391826",
+    claimantInfo: {
       firstName: "Michael", lastName: "Chen",
       dateOfBirth: "06/22/1985", age: 40, gender: "Male",
       email: "michael@email.com", phone: "5552345678",
       addressLine1: "456 Elm Ave", addressLine2: "Unit 12",
-      city: "Seattle", state: "WA", zipCode: "98101", ssnLast4: ""
+      city: "Seattle", state: "WA", zipCode: "98101", ssnLast4: "7783",
+      policyNumber: "POL-2023-391826", policyType: "Auto",
+      policyStartDate: "2023-06-01"
     },
-    insuranceDetails: {
-      insuranceType: "Auto", coverageAmount: "150000",
-      policyStartDate: "2026-04-15", paymentFrequency: "Quarterly",
-      hasPreviousInsurance: true, previousInsurerName: "Geico",
+    incidentDetails: {
+      incidentDate: "2026-03-09", incidentTime: "08:45",
+      incidentLocation: "Interstate 5 Southbound, mile marker 172, Seattle, WA",
+      incidentDescription: "Rear-ended by another vehicle during morning commute in heavy rain. Significant damage to rear bumper, trunk, and tail lights. Airbags did not deploy. Other driver's insurance information was exchanged. Claim filed for repair costs and rental car.",
+      incidentType: "Collision",
+      claimedAmount: "28500",
+      policeInvolved: true, reportNumber: "SPD-2026-08823",
+      witnesses: true, numberOfWitnesses: 2,
+      reportedToOtherInsurer: false,
       vehicleMake: "Honda", vehicleModel: "Civic", vehicleYear: "2023",
-      vinNumber: "INVALID123", currentMileage: "28000",
-      drivingRecord: "1-2 Minor Violations"
+      licensePlate: "WA-ABC1234",
+      vehicleDrivable: false,
+      otherPartyInvolved: true, otherPartyName: "Robert Smith",
+      otherPartyInsurance: "Geico", otherPartyContact: "555-999-0000",
+      repairEstimateAvailable: true, estimatedRepairCost: "22000"
     },
     documents: [
-      { fileName: "michael_driver_license.pdf", size: "2.1 MB", type: "Driver's License", confidence: 94 },
-      { fileName: "vehicle_reg_honda.pdf", size: "1.0 MB", type: "Vehicle Registration", confidence: 91 }
+      { fileName: "police_accident_report.pdf", size: "3.2 MB", type: "Accident Report/Police Report", confidence: 93 },
+      { fileName: "honda_repair_estimate.pdf", size: "1.1 MB", type: "Repair Estimate", confidence: 88 },
+      { fileName: "damage_photos_rear.jpg", size: "4.8 MB", type: "Photos of Damage", confidence: 79 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1040",
+    id: "CLM-1040",
     name: "Emily Rodriguez",
-    type: "Life",
+    type: "Medical Expense",
     date: "Mar 9, 2026",
     riskScore: 45,
-    status: "Pending",
-    personalInfo: {
+    status: "Open",
+    claimedAmount: 8200,
+    policyNumber: "POL-2025-173649",
+    claimantInfo: {
       firstName: "Emily", lastName: "Rodriguez",
-      dateOfBirth: "03/10/1958", age: 67, gender: "Female",
+      dateOfBirth: "03/10/1988", age: 38, gender: "Female",
       email: "emily@email.com", phone: "5553456789",
       addressLine1: "789 Pine Rd", addressLine2: "",
-      city: "Austin", state: "TX", zipCode: "73301", ssnLast4: "8832"
+      city: "Austin", state: "TX", zipCode: "73301", ssnLast4: "8832",
+      policyNumber: "POL-2025-173649", policyType: "Health/Medical",
+      policyStartDate: "2025-01-01"
     },
-    insuranceDetails: {
-      insuranceType: "Life", coverageAmount: "1000000",
-      policyStartDate: "2026-05-01", paymentFrequency: "Annual",
-      hasPreviousInsurance: false, previousInsurerName: "",
-      beneficiaryName: "Carlos Rodriguez", beneficiaryRelationship: "Spouse",
-      smokerStatus: true, annualIncome: "95000",
-      existingMedicalConditions: ["Hypertension"], policyTerm: "20"
+    incidentDetails: {
+      incidentDate: "2026-03-05", incidentTime: "19:15",
+      incidentLocation: "St. David's Medical Center, Austin, TX",
+      incidentDescription: "Emergency room visit after severe allergic reaction to shellfish at a restaurant. Required epinephrine injection, IV fluids, monitoring for 6 hours, and follow-up specialist appointment.",
+      claimType: "Emergency Room",
+      claimedAmount: "8200",
+      healthcareProviderName: "St. David's Medical Center",
+      healthcareProviderAddress: "919 E 32nd St, Austin, TX 78705",
+      dateOfService: "2026-03-05",
+      diagnosis: "Severe anaphylaxis secondary to shellfish allergy (ICD-10: T78.2)",
+      treatmentDescription: "Epinephrine 0.3mg IM, IV normal saline 1L, diphenhydramine 50mg IV, 6-hour observation, discharge with EpiPen prescription",
+      preExistingCondition: true,
+      referralFromPrimary: false
     },
     documents: [
-      { fileName: "emily_passport.pdf", size: "1.8 MB", type: "Government-issued ID", confidence: 96 },
-      { fileName: "medical_records_2025.pdf", size: "4.5 MB", type: "Medical Records", confidence: 85 },
-      { fileName: "w2_2025.pdf", size: "2.1 MB", type: "Income Proof", confidence: 88 }
+      { fileName: "er_medical_bill.pdf", size: "1.8 MB", type: "Medical Bills/Invoices", confidence: 91 },
+      { fileName: "diagnosis_report.pdf", size: "2.2 MB", type: "Diagnosis Report", confidence: 87 },
+      { fileName: "rx_epipen.pdf", size: "0.5 MB", type: "Prescription Records", confidence: 85 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1039",
+    id: "CLM-1039",
     name: "James Wilson",
-    type: "Commercial",
+    type: "Commercial Liability",
     date: "Mar 9, 2026",
     riskScore: 88,
-    status: "Rejected",
-    personalInfo: {
+    status: "Investigation",
+    claimedAmount: 125000,
+    policyNumber: "POL-2024-928374",
+    claimantInfo: {
       firstName: "James", lastName: "Wilson",
       dateOfBirth: "11/03/1975", age: 50, gender: "Male",
       email: "james@wilsonco.com", phone: "5554567890",
       addressLine1: "101 Business Park Dr", addressLine2: "Suite 300",
-      city: "Denver", state: "CO", zipCode: "80201", ssnLast4: ""
+      city: "Denver", state: "CO", zipCode: "80201", ssnLast4: "2291",
+      policyNumber: "POL-2024-928374", policyType: "Commercial",
+      policyStartDate: "2024-09-01"
     },
-    insuranceDetails: {
-      insuranceType: "Commercial", coverageAmount: "5000000",
-      policyStartDate: "2026-04-01", paymentFrequency: "Quarterly",
-      hasPreviousInsurance: true, previousInsurerName: "Hartford",
-      businessName: "", businessType: "LLC", industry: "Construction",
-      yearsInOperation: "1", numberOfEmployees: "", annualRevenue: "",
-      businessAddressSameAsPersonal: true
+    incidentDetails: {
+      incidentDate: "2026-02-20", incidentTime: "10:00",
+      incidentLocation: "Wilson Construction, 101 Business Park Dr, Denver, CO",
+      incidentDescription: "Client alleges defective construction work on a commercial building renovation project. Water damage discovered in the ceiling and walls of the renovated office space, allegedly due to improper waterproofing during renovation. Client demanding full refund of renovation costs plus remediation.",
+      claimType: "Professional Liability",
+      claimedAmount: "125000",
+      businessName: "Wilson Construction LLC",
+      businessLocation: "101 Business Park Dr, Suite 300, Denver, CO 80201",
+      numberOfPeopleAffected: 15,
+      businessOperationsImpacted: true, estimatedDailyRevenueLoss: "5000",
+      thirdPartyClaim: true, thirdPartyName: "Apex Office Solutions",
+      thirdPartyContact: "legal@apexoffice.com",
+      policeInvolved: false
     },
     documents: [
-      { fileName: "business_license.pdf", size: "1.5 MB", type: "Business License", confidence: 93 },
-      { fileName: "financial_docs.pdf", size: "3.8 MB", type: "Financial Statements", confidence: 86 }
+      { fileName: "incident_report_construction.pdf", size: "3.5 MB", type: "Incident Report", confidence: 91 },
+      { fileName: "financial_impact_statement.pdf", size: "2.8 MB", type: "Financial Impact Statement", confidence: 83 },
+      { fileName: "building_photos.jpg", size: "6.1 MB", type: "Photos/Evidence", confidence: 77 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1038",
+    id: "CLM-1038",
     name: "Priya Patel",
-    type: "Health",
+    type: "Medical Expense",
     date: "Mar 9, 2026",
-    riskScore: 15,
-    status: "Auto-Approved",
-    personalInfo: {
+    riskScore: 8,
+    status: "Approved",
+    claimedAmount: 3400,
+    policyNumber: "POL-2025-847261",
+    claimantInfo: {
       firstName: "Priya", lastName: "Patel",
       dateOfBirth: "08/25/1992", age: 33, gender: "Female",
       email: "priya@email.com", phone: "5555678901",
       addressLine1: "222 Maple Ln", addressLine2: "",
-      city: "Chicago", state: "IL", zipCode: "60601", ssnLast4: "3347"
+      city: "Chicago", state: "IL", zipCode: "60601", ssnLast4: "3347",
+      policyNumber: "POL-2025-847261", policyType: "Health/Medical",
+      policyStartDate: "2025-03-01"
     },
-    insuranceDetails: {
-      insuranceType: "Health", coverageAmount: "250000",
-      policyStartDate: "2026-04-01", paymentFrequency: "Monthly",
-      hasPreviousInsurance: true, previousInsurerName: "Blue Cross",
-      planType: "Individual", numberOfDependents: "",
-      preExistingConditions: [], primaryCarePhysician: "Dr. Smith",
-      preferredHospital: "Northwestern Memorial", tobaccoUse: false
+    incidentDetails: {
+      incidentDate: "2026-03-01", incidentTime: "10:30",
+      incidentLocation: "Northwestern Memorial Hospital, Chicago, IL",
+      incidentDescription: "Outpatient surgery for torn meniscus in right knee. Surgery performed arthroscopically. Includes pre-op consultation, surgery, anesthesia, and 2 follow-up visits.",
+      claimType: "Surgery",
+      claimedAmount: "3400",
+      healthcareProviderName: "Northwestern Memorial Hospital",
+      dateOfService: "2026-03-01",
+      diagnosis: "Torn medial meniscus, right knee (ICD-10: S83.211A)",
+      treatmentDescription: "Arthroscopic partial meniscectomy under general anesthesia",
+      preExistingCondition: false,
+      referralFromPrimary: true
     },
     documents: [
-      { fileName: "priya_id.pdf", size: "2.0 MB", type: "Government-issued ID", confidence: 96 },
-      { fileName: "health_records.pdf", size: "6.2 MB", type: "Medical Records", confidence: 85 },
-      { fileName: "employment_letter.pdf", size: "780 KB", type: "Employment Verification", confidence: 90 }
+      { fileName: "surgery_bill.pdf", size: "1.5 MB", type: "Medical Bills/Invoices", confidence: 91 },
+      { fileName: "referral_letter.pdf", size: "0.8 MB", type: "Referral Letter", confidence: 82 },
+      { fileName: "diagnosis_meniscus.pdf", size: "1.2 MB", type: "Diagnosis Report", confidence: 87 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1037",
+    id: "CLM-1037",
     name: "Robert Kim",
-    type: "Auto",
+    type: "Auto Collision",
     date: "Mar 8, 2026",
-    riskScore: 67,
-    status: "Manually Approved",
-    personalInfo: {
+    riskScore: 55,
+    status: "Partially Approved",
+    claimedAmount: 42000,
+    policyNumber: "POL-2023-618294",
+    claimantInfo: {
       firstName: "Robert", lastName: "Kim",
       dateOfBirth: "02/14/1980", age: 46, gender: "Male",
       email: "robert@email.com", phone: "5556789012",
       addressLine1: "333 Cedar Blvd", addressLine2: "",
-      city: "San Francisco", state: "CA", zipCode: "94102", ssnLast4: "9914"
+      city: "San Francisco", state: "CA", zipCode: "94102", ssnLast4: "9914",
+      policyNumber: "POL-2023-618294", policyType: "Auto",
+      policyStartDate: "2023-11-15"
     },
-    insuranceDetails: {
-      insuranceType: "Auto", coverageAmount: "200000",
-      policyStartDate: "2026-03-15", paymentFrequency: "Semi-Annual",
-      hasPreviousInsurance: true, previousInsurerName: "Progressive",
+    incidentDetails: {
+      incidentDate: "2026-03-06", incidentTime: "17:20",
+      incidentLocation: "Highway 101 Northbound, San Francisco, CA",
+      incidentDescription: "Multi-vehicle collision on Highway 101 during rush hour. BMW X5 sustained front-end and side damage. Other driver ran red light. Vehicle not drivable. Towed to dealership. Requesting repair costs, towing, and 21-day rental car.",
+      incidentType: "Collision",
+      claimedAmount: "42000",
       vehicleMake: "BMW", vehicleModel: "X5", vehicleYear: "2024",
-      vinNumber: "5UXCR6C05N9K73421", currentMileage: "12000",
-      drivingRecord: "Clean"
+      licensePlate: "CA-7XYZ999",
+      vehicleDrivable: false,
+      otherPartyInvolved: true, otherPartyName: "Lisa Park",
+      otherPartyInsurance: "AllState",
+      repairEstimateAvailable: true, estimatedRepairCost: "35000",
+      policeInvolved: true, reportNumber: "SFPD-2026-14421"
     },
     documents: [
-      { fileName: "robert_dl.pdf", size: "2.4 MB", type: "Driver's License", confidence: 94 },
-      { fileName: "bmw_registration.pdf", size: "1.1 MB", type: "Vehicle Registration", confidence: 91 },
-      { fileName: "progressive_declaration.pdf", size: "890 KB", type: "Current Insurance Declaration", confidence: 87 }
+      { fileName: "sfpd_accident_report.pdf", size: "3.0 MB", type: "Accident Report/Police Report", confidence: 93 },
+      { fileName: "bmw_dealer_estimate.pdf", size: "1.8 MB", type: "Repair Estimate", confidence: 88 },
+      { fileName: "bmw_damage_front.jpg", size: "4.2 MB", type: "Photos of Damage", confidence: 79 },
+      { fileName: "robert_license.pdf", size: "2.1 MB", type: "Driver's License", confidence: 94 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1036",
+    id: "CLM-1036",
     name: "Amanda Foster",
-    type: "Home",
+    type: "Property Damage",
     date: "Mar 8, 2026",
-    riskScore: 52,
-    status: "In Review",
-    personalInfo: {
+    riskScore: 62,
+    status: "Under Review",
+    claimedAmount: 67000,
+    policyNumber: "POL-2024-537182",
+    claimantInfo: {
       firstName: "Amanda", lastName: "Foster",
       dateOfBirth: "07/19/1988", age: 37, gender: "Female",
       email: "amanda@email.com", phone: "5557890123",
       addressLine1: "444 Birch Way", addressLine2: "",
-      city: "Miami", state: "FL", zipCode: "33101", ssnLast4: "6623"
+      city: "Miami", state: "FL", zipCode: "33101", ssnLast4: "6623",
+      policyNumber: "POL-2024-537182", policyType: "Home/Property",
+      policyStartDate: "2024-06-01"
     },
-    insuranceDetails: {
-      insuranceType: "Home", coverageAmount: "750000",
-      policyStartDate: "2026-04-15", paymentFrequency: "Monthly",
-      hasPreviousInsurance: false, previousInsurerName: "",
-      propertyType: "Condo", yearBuilt: "1942",
-      squareFootage: "1800", numberOfStories: "1",
-      constructionType: "Masonry",
-      hasSecuritySystem: null, hasFireAlarm: null, hasSwimmingPool: false
+    incidentDetails: {
+      incidentDate: "2026-03-03", incidentTime: "02:00",
+      incidentLocation: "444 Birch Way, Miami, FL 33101",
+      incidentDescription: "Severe water damage from burst pipe in the upstairs bathroom. Water leaked through floor into the living room and kitchen below. Extensive damage to hardwood floors, drywall, electrical wiring, and personal belongings including furniture and electronics.",
+      incidentType: "Water Damage",
+      claimedAmount: "67000",
+      affectedAreas: ["Interior Walls", "Plumbing", "Electrical", "Personal Belongings"],
+      isHabitable: false,
+      emergencyRepairsDone: true, emergencyRepairCost: "3500",
+      policeInvolved: false
     },
     documents: [
-      { fileName: "condo_deed.pdf", size: "3.2 MB", type: "Property Deed", confidence: 92 },
-      { fileName: "inspection_report.pdf", size: "5.7 MB", type: "Home Inspection Report", confidence: 89 }
+      { fileName: "plumber_incident_report.pdf", size: "2.5 MB", type: "Incident Report", confidence: 91 },
+      { fileName: "water_damage_photos.jpg", size: "7.2 MB", type: "Photos of Damage", confidence: 79 },
+      { fileName: "restoration_estimate.pdf", size: "2.0 MB", type: "Repair Estimate", confidence: 88 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   },
   {
-    id: "APP-1035",
+    id: "CLM-1035",
     name: "David Thompson",
-    type: "Life",
+    type: "Life Insurance",
     date: "Mar 7, 2026",
     riskScore: 91,
-    status: "Rejected",
-    personalInfo: {
-      firstName: "David", lastName: "Thompson",
-      dateOfBirth: "12/05/1955", age: 70, gender: "Male",
-      email: "david@email.com", phone: "5558901234",
+    status: "Denied",
+    claimedAmount: 500000,
+    policyNumber: "POL-2022-294618",
+    claimantInfo: {
+      firstName: "Susan", lastName: "Thompson",
+      dateOfBirth: "05/18/1958", age: 67, gender: "Female",
+      email: "susan@email.com", phone: "5558901234",
       addressLine1: "555 Walnut Dr", addressLine2: "",
-      city: "Phoenix", state: "AZ", zipCode: "85001", ssnLast4: "1178"
+      city: "Phoenix", state: "AZ", zipCode: "85001", ssnLast4: "1178",
+      policyNumber: "POL-2022-294618", policyType: "Life",
+      policyStartDate: "2025-06-01",
+      claimantRelationship: "Spouse",
+      insuredPersonName: "David Thompson"
     },
-    insuranceDetails: {
-      insuranceType: "Life", coverageAmount: "2000000",
-      policyStartDate: "2026-05-01", paymentFrequency: "Annual",
-      hasPreviousInsurance: true, previousInsurerName: "MetLife",
-      beneficiaryName: "Susan Thompson", beneficiaryRelationship: "Spouse",
-      smokerStatus: false, annualIncome: "120000",
-      existingMedicalConditions: ["Heart Disease", "Hypertension"], policyTerm: "15"
+    incidentDetails: {
+      incidentDate: "2026-02-15", incidentTime: "",
+      incidentLocation: "Phoenix, AZ",
+      incidentDescription: "Death benefit claim for David Thompson. Insured passed away on February 15, 2026 due to cardiac arrest. Claimant is the spouse and named beneficiary.",
+      claimType: "Death Benefit",
+      claimedAmount: "500000",
+      dateOfEvent: "2026-02-15",
+      cause: "Natural causes — cardiac arrest. History of heart disease. Insured was under regular cardiologist care.",
+      attendingPhysicianName: "Dr. Robert Anderson",
+      policeInvolved: false
     },
     documents: [
-      { fileName: "david_passport.pdf", size: "1.8 MB", type: "Government-issued ID", confidence: 96 },
-      { fileName: "david_medical.pdf", size: "4.5 MB", type: "Medical Records", confidence: 85 },
-      { fileName: "david_tax_return.pdf", size: "2.1 MB", type: "Income Proof", confidence: 88 }
+      { fileName: "death_certificate.pdf", size: "1.2 MB", type: "Death Certificate", confidence: 96 },
+      { fileName: "susan_id.pdf", size: "1.8 MB", type: "Beneficiary ID", confidence: 94 },
+      { fileName: "life_policy_doc.pdf", size: "3.5 MB", type: "Policy Document", confidence: 90 }
     ],
     auditLog: [],
-    validationResults: null, externalData: null, checklistResults: null,
-    riskAssessment: null, humanReview: null, policy: null
+    documentProcessing: null, validationResults: null, externalData: null,
+    fraudAnalysis: null, payoutEstimation: null, aiSummary: null,
+    humanReview: null, settlement: null
   }
 ];
 
@@ -996,7 +992,134 @@ export const initialApplications = [
 
 ---
 
-## SHARED UTILITY: FORMATTERS
+## MOCK POLICIES (for Policy Validation — Screen 4)
+
+```javascript
+// /src/data/mockPolicies.js
+
+export const mockPolicies = {
+  "POL-2024-482917": {
+    holder: "Sarah Johnson",
+    type: "Home/Property",
+    status: "Active",
+    startDate: "2024-01-15",
+    endDate: "2027-01-15",
+    coverageAmount: 500000,
+    deductible: 5000,
+    coveredIncidents: ["Fire", "Water Damage", "Storm/Wind", "Theft/Burglary", "Vandalism", "Natural Disaster", "Structural Damage"],
+    exclusions: ["Intentional Damage", "War", "Nuclear", "Government Action", "Mold (pre-existing)"],
+    waitingPeriodDays: 30,
+    maxClaimsPerYear: 3,
+    claimsThisYear: 0
+  },
+  "POL-2023-391826": {
+    holder: "Michael Chen",
+    type: "Auto",
+    status: "Active",
+    startDate: "2023-06-01",
+    endDate: "2026-06-01",
+    coverageAmount: 150000,
+    deductible: 1000,
+    coveredIncidents: ["Collision", "Theft", "Vandalism", "Hit and Run", "Natural Disaster"],
+    exclusions: ["Racing", "Intentional Damage", "Driving Under Influence", "Mechanical Failure"],
+    waitingPeriodDays: 0,
+    maxClaimsPerYear: 2,
+    claimsThisYear: 1
+  },
+  "POL-2025-173649": {
+    holder: "Emily Rodriguez",
+    type: "Health/Medical",
+    status: "Active",
+    startDate: "2025-01-01",
+    endDate: "2026-12-31",
+    coverageAmount: 250000,
+    deductible: 2000,
+    coveredIncidents: ["Hospitalization", "Surgery", "Emergency Room", "Outpatient Treatment", "Prescription", "Specialist Visit", "Diagnostic Tests", "Rehabilitation"],
+    exclusions: ["Cosmetic Surgery", "Experimental Treatment", "Non-Emergency International"],
+    waitingPeriodDays: 0,
+    maxClaimsPerYear: 10,
+    claimsThisYear: 2,
+    coInsuranceRate: 20
+  },
+  "POL-2024-928374": {
+    holder: "James Wilson",
+    type: "Commercial",
+    status: "Active",
+    startDate: "2024-09-01",
+    endDate: "2027-09-01",
+    coverageAmount: 2000000,
+    deductible: 10000,
+    coveredIncidents: ["Property Damage", "Liability", "Business Interruption", "Professional Liability", "Product Liability"],
+    exclusions: ["Intentional Acts", "War", "Nuclear", "Pollution (gradual)", "Employee Dishonesty"],
+    waitingPeriodDays: 60,
+    maxClaimsPerYear: 5,
+    claimsThisYear: 0
+  },
+  "POL-2025-847261": {
+    holder: "Priya Patel",
+    type: "Health/Medical",
+    status: "Active",
+    startDate: "2025-03-01",
+    endDate: "2027-03-01",
+    coverageAmount: 500000,
+    deductible: 1500,
+    coveredIncidents: ["Hospitalization", "Surgery", "Emergency Room", "Outpatient Treatment", "Prescription", "Specialist Visit", "Diagnostic Tests", "Rehabilitation"],
+    exclusions: ["Cosmetic Surgery", "Experimental Treatment"],
+    waitingPeriodDays: 0,
+    maxClaimsPerYear: 10,
+    claimsThisYear: 0,
+    coInsuranceRate: 20
+  },
+  "POL-2023-618294": {
+    holder: "Robert Kim",
+    type: "Auto",
+    status: "Active",
+    startDate: "2023-11-15",
+    endDate: "2026-11-15",
+    coverageAmount: 200000,
+    deductible: 1500,
+    coveredIncidents: ["Collision", "Theft", "Vandalism", "Hit and Run", "Natural Disaster"],
+    exclusions: ["Racing", "Intentional Damage", "Driving Under Influence"],
+    waitingPeriodDays: 0,
+    maxClaimsPerYear: 3,
+    claimsThisYear: 0
+  },
+  "POL-2024-537182": {
+    holder: "Amanda Foster",
+    type: "Home/Property",
+    status: "Active",
+    startDate: "2024-06-01",
+    endDate: "2027-06-01",
+    coverageAmount: 750000,
+    deductible: 7500,
+    coveredIncidents: ["Fire", "Water Damage", "Storm/Wind", "Theft/Burglary", "Vandalism", "Natural Disaster"],
+    exclusions: ["Flood (separate policy required)", "Intentional Damage", "Mold (pre-existing)"],
+    waitingPeriodDays: 30,
+    maxClaimsPerYear: 3,
+    claimsThisYear: 1
+  },
+  "POL-2022-294618": {
+    holder: "David Thompson",
+    type: "Life",
+    status: "Active",
+    startDate: "2025-06-01",
+    endDate: "2055-06-01",
+    coverageAmount: 500000,
+    deductible: 0,
+    coveredIncidents: ["Death Benefit", "Terminal Illness", "Accidental Death"],
+    exclusions: ["Suicide (within 2 years)", "War", "Illegal Activity"],
+    waitingPeriodDays: 0,
+    maxClaimsPerYear: 1,
+    claimsThisYear: 0,
+    contestabilityPeriodYears: 2
+  }
+};
+
+```
+
+---
+
+## SHARED UTILITIES
 
 ```javascript
 // /src/utils/formatters.js
@@ -1019,29 +1142,33 @@ export const calculateAge = (dob) => {
   const birthDate = new Date(dob);
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) age--;
   return age;
 };
 
-export const getRiskLabel = (score, settings) => {
-  if (score <= (settings?.lowRiskMax || 30)) return { label: "Low Risk", color: "green" };
-  if (score <= (settings?.mediumRiskMax || 55)) return { label: "Medium Risk", color: "yellow" };
-  if (score <= (settings?.highRiskMax || 75)) return { label: "High Risk", color: "orange" };
-  return { label: "Critical", color: "red" };
+export const getFraudRiskLabel = (score, settings) => {
+  if (score <= (settings?.fraudScoreMediumThreshold || 40)) return { label: "Low Risk", color: "green" };
+  if (score <= (settings?.fraudScoreHighThreshold || 70)) return { label: "Moderate Risk", color: "yellow" };
+  return { label: "High Risk", color: "red" };
 };
 
 export const getStatusColor = (status) => {
   const colors = {
-    "Pending": "gray",
-    "In Review": "blue",
-    "Auto-Approved": "green",
-    "Manually Approved": "teal",
-    "Rejected": "red",
+    "Open": "gray",
+    "Under Review": "blue",
+    "Approved": "green",
+    "Partially Approved": "teal",
+    "Denied": "red",
+    "Investigation": "orange",
     "Awaiting Info": "purple"
   };
   return colors[status] || "gray";
+};
+
+export const formatTime = (seconds) => {
+  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const s = (seconds % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
 };
 
 ```
@@ -1050,43 +1177,27 @@ export const getStatusColor = (status) => {
 
 ## GLOBAL CSS ANIMATIONS
 
-Add the following to your `index.css`:
-
 ```css
 /* /src/index.css */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Pulse animation for active processing stages */
 @keyframes pulse-blue {
   0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.5); }
   50% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
 }
-.animate-pulse-blue {
-  animation: pulse-blue 2s ease-in-out infinite;
-}
+.animate-pulse-blue { animation: pulse-blue 2s ease-in-out infinite; }
 
-/* Fade-in slide-down for revealing elements */
 @keyframes fadeSlideIn {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-fade-slide-in {
-  animation: fadeSlideIn 0.3s ease-out forwards;
-  opacity: 0;
-}
+.animate-fade-slide-in { animation: fadeSlideIn 0.3s ease-out forwards; opacity: 0; }
 
-/* Blinking cursor for scan text */
-@keyframes blink {
-  50% { opacity: 0; }
-}
-.scanning-cursor::after {
-  content: '|';
-  animation: blink 0.7s step-end infinite;
-}
+@keyframes blink { 50% { opacity: 0; } }
+.scanning-cursor::after { content: '|'; animation: blink 0.7s step-end infinite; }
 
-/* Shimmer effect for loading states */
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
@@ -1097,7 +1208,12 @@ Add the following to your `index.css`:
   animation: shimmer 1.5s infinite;
 }
 
-/* Print styles for Policy Issuance */
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-count-up { animation: countUp 0.5s ease-out forwards; }
+
 @media print {
   .no-print { display: none !important; }
   .print-only { display: block !important; }
@@ -1108,20 +1224,66 @@ Add the following to your `index.css`:
 
 ---
 
-## CRITICAL RULES — READ BEFORE BUILDING ANY SCREEN
+## CLAIMS PROCESSING PIPELINE ORDER
 
-* **NEVER hardcode thresholds.** Always read from `useSettings()`. If you write `>= 75` anywhere instead of `>= settings.stpThreshold`, you are doing it wrong.
-* **NEVER use localStorage or sessionStorage.** All state lives in React Context (`ApplicationContext` and `SettingsContext`). Data resets on page refresh — that's fine for a demo.
-* **ALWAYS clean up timeouts and intervals** in `useEffect` return functions. Every screen with animations has timers that MUST be cleaned up.
-* **ALWAYS log to audit trail** when a significant action happens. Use `addAuditLogEntry(appId, { action, details, actor })`.
-* **ALWAYS use the shared formatters** from `/utils/formatters.js` for currency, phone numbers, dates, and risk labels. Don't write inline formatting logic in components.
-* **ALWAYS use Lucide React for icons.** Don't use emoji in production components (emoji is fine in this spec document for illustration). Import icons: `import { CheckCircle } from "lucide-react"`.
-* **The application object shape is SACRED.** Every screen reads from and writes to the same fields. See the `initialApplications` array above for the canonical shape. When adding data (`riskAssessment`, `externalData`, etc.), nest it properly.
-* **Navigation between screens follows the pipeline.** Each application-specific screen has "Back" and "Next" buttons that follow this flow:
-* `Documents` → `Validation` → `External Data` → `Checklist` → `Risk Assessment` → `STP or Human Review` → `Policy Issuance`
+Each claim flows through this pipeline. Screens 3-8 are sequential per-claim. Screens 9-11 are the human decision flow.
+
+* **Screen 2:** Claim Filed (status: "Open")
+* ↓
 
 
-* **Revisiting screens must be handled.** If a user navigates back to a screen that already completed its process (e.g., validation already ran), show the cached results immediately without re-running the animation. Check for existing data: `if (app.validationResults) { showCachedResults(); } else { runAnimation(); }`.
-* **The logged-in user is always "John Doe, Senior Underwriter".** No login screen. Hardcode this everywhere a reviewer/actor name is needed.
+* **Screen 3:** Document Intake & Classification
+* ↓
+
+
+* **Screen 4:** Policy Validation
+* ↓
+
+
+* **Screen 5:** External Data Enrichment
+* ↓
+
+
+* **Screen 6:** Fraud Detection & Analysis
+* ↓
+
+
+* **Screen 7:** Payout Estimation & Breakdown
+* ↓
+
+
+* **Screen 8:** AI Summary & Recommendation (status → "Under Review")
+* ↓
+
+
+* **Screen 9:** Claims Review Queue (human picks up the claim)
+* ↓
+
+
+* **Screen 10:** Human Review & Decision
+* ↓
+* **Decision Paths:**
+* **Screen 11 (Approved):** Settlement Letter
+* **Screen 11 (Denied):** Denial Notice Generated
+* **Back to Queue:** Request Info / Investigate
+
+
+
+
 
 ---
+
+## CRITICAL RULES
+
+* **NEVER hardcode thresholds.** Always read from `useSettings()`.
+* **NEVER use localStorage or sessionStorage.** All state in React Context.
+* **ALWAYS clean up timeouts and intervals** in `useEffect` return functions.
+* **ALWAYS log to audit trail** for significant actions via `addAuditLogEntry()`.
+* **ALWAYS use shared formatters** from `/utils/formatters.js`.
+* **ALWAYS use Lucide React** for icons.
+* **The claim object shape is SACRED.** See `initialClaims` for the canonical shape.
+* **Navigation follows the pipeline.** Back/Next buttons follow the flow above.
+* **Handle revisiting screens.** Check for existing data before re-running animations.
+* **The logged-in user is always "John Doe, Senior Claims Adjuster."**
+* **Human ALWAYS decides.** Every claim goes to the Review Queue. AI only recommends.
+* **App name is "ClaimsAI"** everywhere — sidebar, page title, branding.

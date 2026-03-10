@@ -14,7 +14,7 @@ const RiskDistributionChart = ({ data }) => {
   return (
     <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-100 h-80 flex flex-col">
       <h3 className="text-sm font-semibold text-gray-800 mb-3">
-        Risk Distribution
+        Claim Severity Distribution
       </h3>
       <div className="flex-1">
         <ResponsiveContainer width="100%" height="100%">

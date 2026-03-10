@@ -13,7 +13,7 @@ const ApplicationsChart = ({ data }) => {
   return (
     <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-100 h-80 flex flex-col">
       <h3 className="text-sm font-semibold text-gray-800 mb-3">
-        Applications Over Time
+        Claims Over Time
       </h3>
       <div className="flex-1">
         <ResponsiveContainer width="100%" height="100%">
@@ -25,16 +25,16 @@ const ApplicationsChart = ({ data }) => {
             <Legend />
             <Line
               type="monotone"
-              dataKey="submitted"
-              name="Submitted"
+              dataKey="filed"
+              name="Filed"
               stroke="#3B82F6"
               strokeWidth={2}
               dot={false}
             />
             <Line
               type="monotone"
-              dataKey="autoApproved"
-              name="Auto-Approved"
+              dataKey="aiProcessed"
+              name="AI Processed"
               stroke="#22C55E"
               strokeWidth={2}
               dot={false}
@@ -42,7 +42,7 @@ const ApplicationsChart = ({ data }) => {
             <Line
               type="monotone"
               dataKey="flagged"
-              name="Flagged"
+              name="Flagged for Investigation"
               stroke="#F97316"
               strokeWidth={2}
               dot={false}

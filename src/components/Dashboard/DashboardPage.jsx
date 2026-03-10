@@ -1,9 +1,9 @@
-import { useApplications } from "../../context/ApplicationContext";
+import { useClaims } from "../../context/ClaimsContext";
 import { useSettings } from "../../context/SettingsContext";
 import {
   kpiData,
-  applicationsTrendData,
-  riskDistributionData,
+  claimsTrendData,
+  severityDistributionData,
 } from "../../data/mockData";
 import KPICard from "./KPICard";
 import ApplicationsChart from "./ApplicationsChart";
@@ -19,39 +19,39 @@ import {
 } from "lucide-react";
 
 const DashboardPage = () => {
-  const { applications } = useApplications();
+  const { claims } = useClaims();
   const { settings } = useSettings();
 
   const kpiCards = [
     {
-      key: "totalApplications",
-      label: "Total Applications",
+      key: "totalClaims",
+      label: "Total Claims",
       icon: FileText,
-      data: kpiData.totalApplications,
+      data: kpiData.totalClaims,
     },
     {
-      key: "pendingReview",
-      label: "Pending Review",
+      key: "openClaims",
+      label: "Open Claims",
       icon: Clock,
-      data: kpiData.pendingReview,
+      data: kpiData.openClaims,
     },
     {
-      key: "autoApproved",
-      label: "Auto-Approved (STP)",
+      key: "aiProcessed",
+      label: "AI-Processed",
       icon: CheckCircle,
-      data: kpiData.autoApproved,
+      data: kpiData.aiProcessed,
     },
     {
-      key: "flaggedForReview",
-      label: "Flagged for Human Review",
+      key: "flaggedSuspicious",
+      label: "Flagged Suspicious",
       icon: AlertTriangle,
-      data: kpiData.flaggedForReview,
+      data: kpiData.flaggedSuspicious,
     },
     {
-      key: "rejected",
-      label: "Rejected",
+      key: "deniedClaims",
+      label: "Denied Claims",
       icon: XCircle,
-      data: kpiData.rejected,
+      data: kpiData.deniedClaims,
     },
   ];
 
@@ -74,14 +74,14 @@ const DashboardPage = () => {
 
       {/* Charts Row */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <ApplicationsChart data={applicationsTrendData} />
-        <RiskDistributionChart data={riskDistributionData} />
+        <ApplicationsChart data={claimsTrendData} />
+        <RiskDistributionChart data={severityDistributionData} />
       </section>
 
       {/* Recent Applications + Quick Actions */}
       <section className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <RecentApplicationsTable applications={applications} settings={settings} />
+          <RecentApplicationsTable applications={claims} settings={settings} />
         </div>
         <div>
           <QuickActions />

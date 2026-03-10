@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useMemo } from "react";
 import { useSettings } from "../../context/SettingsContext";
-import { getRiskLabel, getStatusColor } from "../../utils/formatters";
+import { formatCurrency, getRiskLabel, getStatusColor } from "../../utils/formatters";
 
 const colorClassMap = {
   green: {
@@ -50,31 +50,35 @@ const RecentApplicationsTable = ({ applications }) => {
   return (
     <div className="rounded-lg bg-white p-4 shadow-sm border border-gray-100">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-semibold text-gray-800">
-          Recent Applications
-        </h3>
+        <h3 className="text-sm font-semibold text-gray-800">Recent Claims</h3>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200 text-sm">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
-                Application ID
+                Claim ID
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
-                Applicant Name
+                Claimant Name
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
-                Insurance Type
+                Claim Type
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
-                Submission Date
+                Filed Date
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
-                Risk Score
+                Fraud Risk Score
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
                 Status
+              </th>
+              <th className="px-4 py-2 text-left font-medium text-gray-500">
+                Claimed Amount
+              </th>
+              <th className="px-4 py-2 text-left font-medium text-gray-500">
+                Policy #
               </th>
               <th className="px-4 py-2 text-left font-medium text-gray-500">
                 Action
@@ -120,6 +124,12 @@ const RecentApplicationsTable = ({ applications }) => {
                       {app.status}
                     </span>
                   </td>
+                  <td className="px-4 py-2 whitespace-nowrap text-gray-700">
+                    {formatCurrency(app.claimedAmount)}
+                  </td>
+                  <td className="px-4 py-2 whitespace-nowrap text-gray-700">
+                    {app.policyNumber}
+                  </td>
                   <td className="px-4 py-2 whitespace-nowrap">
                     <button
                       onClick={() =>
@@ -141,7 +151,7 @@ const RecentApplicationsTable = ({ applications }) => {
           onClick={() => navigate("/applications")}
           className="text-xs font-medium text-blue-600 hover:text-blue-700"
         >
-          View All Applications
+          View All Claims
         </button>
       </div>
     </div>
