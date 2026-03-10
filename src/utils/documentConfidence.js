@@ -1,52 +1,72 @@
 export const documentConfidenceMap = {
+  "Accident Report/Police Report": {
+    confidence: 93,
+    classification: "Incident Report — Official",
+  },
+  "Repair Estimate": {
+    confidence: 88,
+    classification: "Financial Document — Repair Quote",
+  },
+  "Photos of Damage": {
+    confidence: 79,
+    classification: "Visual Evidence — Damage Photos",
+  },
   "Driver's License": {
     confidence: 94,
-    classification: "Identity Document - Driver's License"
+    classification: "Identity Document",
   },
-  "Vehicle Registration": {
+  "Medical Bills/Invoices": {
     confidence: 91,
-    classification: "Vehicle Document - Registration"
+    classification: "Medical Document — Billing",
   },
-  "Current Insurance Declaration": {
+  "Diagnosis Report": {
     confidence: 87,
-    classification: "Insurance Document - Prior Declaration"
+    classification: "Medical Document — Diagnosis",
   },
-  Property Deed: {
-    confidence: 92,
-    classification: "Property Document - Title Deed"
-  },
-  "Home Inspection Report": {
-    confidence: 89,
-    classification: "Property Document - Inspection Report"
-  },
-  "Government-issued ID": {
-    confidence: 96,
-    classification: "Identity Document - Government ID"
-  },
-  "Medical Records": {
+  "Prescription Records": {
     confidence: 85,
-    classification: "Medical Document - Health Records"
+    classification: "Medical Document — Prescription",
   },
-  "Income Proof": {
-    confidence: 88,
-    classification: "Financial Document - Income Verification"
+  "Death Certificate": {
+    confidence: 96,
+    classification: "Legal Document — Death Certificate",
   },
-  "Employment Verification": {
+  "Beneficiary ID": {
+    confidence: 94,
+    classification: "Identity Document",
+  },
+  "Policy Document": {
     confidence: 90,
-    classification: "Employment Document - Verification Letter"
+    classification: "Insurance Document — Policy",
+  },
+  "Financial Impact Statement": {
+    confidence: 83,
+    classification: "Financial Document — Impact Analysis",
   },
   "Business License": {
     confidence: 93,
-    classification: "Business Document - Operating License"
+    classification: "Business Document",
   },
-  "Financial Statements": {
+  "Incident Report": {
+    confidence: 91,
+    classification: "Incident Report",
+  },
+  "Property Valuation": {
     confidence: 86,
-    classification: "Financial Document - Business Financials"
+    classification: "Property Document — Valuation",
+  },
+  "Referral Letter": {
+    confidence: 82,
+    classification: "Medical Document — Referral",
+  },
+  "Photos/Evidence": {
+    confidence: 77,
+    classification: "Visual Evidence",
   },
   "Other / Unclassified": {
-    confidence: 45,
-    classification: "Unclassified Document"
-  }
+    confidence: 42,
+    classification: "Unclassified Document",
+  },
 };
 
 export const getDocumentConfidence = (documentType) => {

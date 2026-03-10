@@ -1,20 +1,381 @@
 export const getExtractedFields = (documentType, applicationData) => {
-  const data = applicationData || {};
+  // Support both underwriting-style flat data and claims-style nested data
+  const base = applicationData || {};
+  const claimant = base.claimantInfo || {};
+  const incident = base.incidentDetails || {};
+
+  const data = {
+    ...base,
+    ...claimant,
+    ...incident,
+  };
+
+  const parseAmount = (value) => {
+    if (value === undefined || value === null) return null;
+    if (typeof value === "number") return value;
+    const cleaned = String(value).replace(/[^0-9.]/g, "");
+    const parsed = parseFloat(cleaned);
+    return Number.isNaN(parsed) ? null : parsed;
+  };
+
+  const formatCurrency = (value) => {
+    const num = parseAmount(value);
+    if (num === null) return value || "";
+    return `$${num.toLocaleString()}`;
+  };
 
   switch (documentType) {
+    // ── CLAIMS-SPECIFIC DOCUMENT TYPES ──
+    case "Accident Report/Police Report": {
+      const fullName = `${data.firstName || ""} ${data.lastName || ""}`.trim();
+      return [
+        {
+          label: "Incident Date",
+          extractedValue: data.incidentDate || "",
+          formValue: data.incidentDate || "",
+          status: "matched",
+        },
+        {
+          label: "Location",
+          extractedValue: data.incidentLocation || "",
+          formValue: data.incidentLocation || "",
+          status: "matched",
+        },
+        {
+          label: "Parties Involved",
+          extractedValue:
+            fullName && data.otherPartyName
+              ? `${fullName} / ${data.otherPartyName}`
+              : fullName || data.otherPartyName || "Not specified",
+          formValue:
+            fullName && data.otherPartyName
+              ? `${fullName} / ${data.otherPartyName}`
+              : fullName || data.otherPartyName || "",
+          status: "matched",
+        },
+        {
+          label: "Officer / Report Number",
+          extractedValue: data.reportNumber || "SPD-2026-00001",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Incident Summary",
+          extractedValue:
+            data.incidentDescription ||
+            "Rear-end collision reported with moderate vehicle damage and no serious injuries.",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Fault Determination",
+          extractedValue:
+            data.otherPartyInvolved && data.otherPartyInvolved !== "No"
+              ? "Other party at fault"
+              : "Undetermined",
+          formValue: null,
+          status: "extracted",
+        },
+      ];
+    }
+
+    case "Repair Estimate": {
+      const vehicleDescription = [
+        data.vehicleYear,
+        data.vehicleMake,
+        data.vehicleModel,
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      const propertyDescription =
+        data.propertyAddress1 ||
+        data.addressLine1 ||
+        data.incidentLocation ||
+        "";
+
+      const description =
+        vehicleDescription || propertyDescription || "Not specified";
+
+      const extractedCostRaw =
+        data.estimatedRepairCost || data.claimedAmount || "";
+      const claimedAmountRaw = data.claimedAmount || "";
+
+      const extractedCostNum = parseAmount(extractedCostRaw);
+      const claimedAmountNum = parseAmount(claimedAmountRaw);
+
+      let costStatus = "extracted";
+      if (extractedCostNum !== null && claimedAmountNum !== null) {
+        const diffRatio =
+          claimedAmountNum === 0
+            ? 0
+            : Math.abs(extractedCostNum - claimedAmountNum) / claimedAmountNum;
+        costStatus = diffRatio > 0.25 ? "mismatch" : "matched";
+      }
+
+      return [
+        {
+          label: "Repair Shop Name",
+          extractedValue:
+            data.repairShopName ||
+            (data.policyType === "Home/Property"
+              ? "Restoration Pros LLC"
+              : "Downtown Auto Body"),
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Estimated Cost",
+          extractedValue: formatCurrency(extractedCostRaw),
+          formValue: formatCurrency(claimedAmountRaw),
+          status: costStatus,
+        },
+        {
+          label: "Vehicle/Property Description",
+          extractedValue: description,
+          formValue: description,
+          status: "matched",
+        },
+        {
+          label: "Parts Required",
+          extractedValue:
+            data.policyType === "Home/Property"
+              ? "Drywall replacement, flooring, electrical components, cabinetry"
+              : "Front bumper assembly, headlight unit, grille, sensor housing",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Labor Hours Estimated",
+          extractedValue:
+            data.estimatedLaborHours ||
+            (data.policyType === "Home/Property" ? "32 hours" : "18 hours"),
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Estimate Date",
+          extractedValue: data.estimateDate || data.incidentDate || "2026-03-10",
+          formValue: null,
+          status: "extracted",
+        },
+      ];
+    }
+
+    case "Photos of Damage":
+      return [
+        {
+          label: "Image Quality",
+          extractedValue: "Good / Clear",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Damage Severity Detected",
+          extractedValue: "Moderate",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Damage Location",
+          extractedValue:
+            data.incidentType === "Water Damage"
+              ? "Interior walls, flooring, electrical outlets"
+              : "Front bumper, left headlight",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Consistency with Report",
+          extractedValue: "Matches ✅",
+          formValue: "Matches ✅",
+          status: "matched",
+        },
+      ];
+
+    case "Medical Bills/Invoices": {
+      const fullName = `${data.firstName || ""} ${data.lastName || ""}`.trim();
+      const billedRaw = data.totalBilledAmount || data.claimedAmount || "";
+      const claimedRaw = data.claimedAmount || "";
+
+      const billedNum = parseAmount(billedRaw);
+      const claimedNum = parseAmount(claimedRaw);
+
+      let amountStatus = "extracted";
+      if (billedNum !== null && claimedNum !== null) {
+        const diffRatio =
+          claimedNum === 0
+            ? 0
+            : Math.abs(billedNum - claimedNum) / claimedNum;
+        amountStatus = diffRatio > 0.25 ? "mismatch" : "matched";
+      }
+
+      const diagnosisRaw = data.diagnosis || "";
+      let diagnosisCode = "ICD-10: S82.001A";
+      const icdMatch = diagnosisRaw.match(/ICD-10:\s*([A-Z0-9.\-]+)/i);
+      if (icdMatch) {
+        diagnosisCode = `ICD-10: ${icdMatch[1]}`;
+      }
+
+      return [
+        {
+          label: "Patient Name",
+          extractedValue: fullName,
+          formValue: fullName,
+          status: "matched",
+        },
+        {
+          label: "Provider Name",
+          extractedValue:
+            data.healthcareProviderName || "St. David's Medical Center",
+          formValue: data.healthcareProviderName || "",
+          status: data.healthcareProviderName ? "matched" : "extracted",
+        },
+        {
+          label: "Date of Service",
+          extractedValue: data.dateOfService || data.incidentDate || "",
+          formValue: data.dateOfService || data.incidentDate || "",
+          status: "matched",
+        },
+        {
+          label: "Total Amount Billed",
+          extractedValue: formatCurrency(billedRaw),
+          formValue: formatCurrency(claimedRaw),
+          status: amountStatus,
+        },
+        {
+          label: "Diagnosis Code",
+          extractedValue: diagnosisCode,
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Items Billed",
+          extractedValue:
+            data.treatmentDescription ||
+            "ER visit, lab tests, imaging, medication",
+          formValue: null,
+          status: "extracted",
+        },
+      ];
+    }
+
+    case "Death Certificate": {
+      const deceasedName =
+        data.insuredPersonName ||
+        `${data.firstName || ""} ${data.lastName || ""}`.trim();
+
+      return [
+        {
+          label: "Deceased Name",
+          extractedValue: deceasedName,
+          formValue: deceasedName,
+          status: "matched",
+        },
+        {
+          label: "Date of Death",
+          extractedValue: data.dateOfEvent || data.incidentDate || "",
+          formValue: data.dateOfEvent || data.incidentDate || "",
+          status: "matched",
+        },
+        {
+          label: "Cause of Death",
+          extractedValue:
+            data.cause ||
+            "Cardiac arrest with underlying heart disease (natural causes)",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Certifying Physician",
+          extractedValue: data.attendingPhysicianName || "Dr. Robert Anderson",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Certificate Number",
+          extractedValue:
+            data.certificateNumber ||
+            `DC-${Math.floor(100000 + Math.random() * 900000)}`,
+          formValue: null,
+          status: "extracted",
+        },
+      ];
+    }
+
+    case "Financial Impact Statement": {
+      const businessName =
+        data.businessName || data.claimantBusinessName || "Unknown Business";
+
+      const revenueLossRaw =
+        data.estimatedDailyRevenueLoss || data.claimedAmount || "";
+      const claimedRaw = data.claimedAmount || "";
+
+      const revenueLossNum = parseAmount(revenueLossRaw);
+      const claimedNum = parseAmount(claimedRaw);
+
+      let revenueStatus = "extracted";
+      if (revenueLossNum !== null && claimedNum !== null) {
+        const diffRatio =
+          claimedNum === 0
+            ? 0
+            : Math.abs(revenueLossNum - claimedNum) / claimedNum;
+        revenueStatus = diffRatio > 0.25 ? "mismatch" : "matched";
+      }
+
+      return [
+        {
+          label: "Business Name",
+          extractedValue: businessName,
+          formValue: businessName,
+          status: "matched",
+        },
+        {
+          label: "Period Covered",
+          extractedValue:
+            data.impactPeriod || "2026-02-20 to 2026-03-10 (Claim Period)",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Revenue Loss Claimed",
+          extractedValue: formatCurrency(revenueLossRaw),
+          formValue: formatCurrency(claimedRaw),
+          status: revenueStatus,
+        },
+        {
+          label: "Operating Expenses During Closure",
+          extractedValue:
+            data.operatingExpenses ||
+            "$18,500 (payroll, rent, utilities, insurance)",
+          formValue: null,
+          status: "extracted",
+        },
+        {
+          label: "Methodology Used",
+          extractedValue:
+            data.impactMethodology ||
+            "Average daily revenue × days closed, adjusted for seasonality",
+          formValue: null,
+          status: "extracted",
+        },
+      ];
+    }
+
+    // ── GENERIC / SHARED DOCUMENT TYPES (still useful in claims) ──
     case "Driver's License":
       return [
         {
           label: "Full Name",
           extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
           formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
+          status: "matched",
         },
         {
           label: "Date of Birth",
           extractedValue: data.dateOfBirth || "",
           formValue: data.dateOfBirth || "",
-          status: "matched"
+          status: "matched",
         },
         {
           label: "Address",
@@ -24,254 +385,21 @@ export const getExtractedFields = (documentType, applicationData) => {
           formValue: `${data.addressLine1 || ""}, ${data.city || ""}, ${
             data.state || ""
           }`.replace(/, ,/g, ","),
-          status: "matched"
+          status: "matched",
         },
         {
           label: "License Number",
           extractedValue:
             "D" + Math.floor(1000000 + Math.random() * 9000000).toString(),
           formValue: null,
-          status: "extracted"
+          status: "extracted",
         },
         {
           label: "Expiry Date",
           extractedValue: "09/20/2027",
           formValue: null,
-          status: "valid"
-        }
-      ];
-
-    case "Vehicle Registration":
-      return [
-        {
-          label: "Registered Owner",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
+          status: "valid",
         },
-        {
-          label: "Vehicle",
-          extractedValue: `${data.vehicleYear || ""} ${data.vehicleMake || ""} ${
-            data.vehicleModel || ""
-          }`.trim(),
-          formValue: `${data.vehicleYear || ""} ${data.vehicleMake || ""} ${
-            data.vehicleModel || ""
-          }`.trim(),
-          status: "matched"
-        },
-        {
-          label: "VIN",
-          extractedValue: data.vinNumber || "1HGCM82633A004352",
-          formValue: data.vinNumber || null,
-          status: data.vinNumber ? "matched" : "extracted"
-        },
-        {
-          label: "Registration Status",
-          extractedValue: "Active - No Holds",
-          formValue: null,
-          status: "valid"
-        }
-      ];
-
-    case "Current Insurance Declaration":
-      return [
-        {
-          label: "Insured Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Carrier",
-          extractedValue: data.previousInsurerName || "StateFarm",
-          formValue: data.previousInsurerName || null,
-          status: data.previousInsurerName ? "matched" : "extracted"
-        },
-        {
-          label: "Coverage Amount",
-          extractedValue: data.coverageAmount
-            ? `$${Number(data.coverageAmount).toLocaleString()}`
-            : "$500,000",
-          formValue: data.coverageAmount || null,
-          status: data.coverageAmount ? "matched" : "extracted"
-        },
-        {
-          label: "Policy Start Date",
-          extractedValue: data.policyStartDate || "2026-04-01",
-          formValue: data.policyStartDate || null,
-          status: data.policyStartDate ? "matched" : "extracted"
-        }
-      ];
-
-    case "Property Deed":
-      return [
-        {
-          label: "Owner Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Property Address",
-          extractedValue: `${data.addressLine1 || ""}, ${data.city || ""}, ${
-            data.state || ""
-          }`.replace(/, ,/g, ","),
-          formValue: `${data.addressLine1 || ""}, ${data.city || ""}, ${
-            data.state || ""
-          }`.replace(/, ,/g, ","),
-          status: "matched"
-        },
-        {
-          label: "Property Type",
-          extractedValue: data.propertyType || "Single Family",
-          formValue: data.propertyType || null,
-          status: data.propertyType ? "matched" : "extracted"
-        },
-        {
-          label: "Year Built",
-          extractedValue: data.yearBuilt || "2005",
-          formValue: data.yearBuilt || null,
-          status: data.yearBuilt ? "matched" : "extracted"
-        },
-        {
-          label: "Square Footage",
-          extractedValue: data.squareFootage || "2100",
-          formValue: data.squareFootage || null,
-          status: data.squareFootage ? "matched" : "extracted"
-        }
-      ];
-
-    case "Home Inspection Report":
-      return [
-        {
-          label: "Inspected Address",
-          extractedValue: `${data.addressLine1 || ""}, ${data.city || ""}, ${
-            data.state || ""
-          }`.replace(/, ,/g, ","),
-          formValue: `${data.addressLine1 || ""}, ${data.city || ""}, ${
-            data.state || ""
-          }`.replace(/, ,/g, ","),
-          status: "matched"
-        },
-        {
-          label: "Overall Condition",
-          extractedValue: "Good - Minor Issues",
-          formValue: null,
-          status: "valid"
-        },
-        {
-          label: "Safety Concerns",
-          extractedValue: "None reported",
-          formValue: null,
-          status: "valid"
-        },
-        {
-          label: "Recommendation",
-          extractedValue: "Suitable for standard homeowners policy",
-          formValue: null,
-          status: "valid"
-        }
-      ];
-
-    case "Government-issued ID":
-      return [
-        {
-          label: "Full Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Date of Birth",
-          extractedValue: data.dateOfBirth || "",
-          formValue: data.dateOfBirth || "",
-          status: "matched"
-        },
-        {
-          label: "ID Number",
-          extractedValue:
-            "ID" + Math.floor(100000000 + Math.random() * 900000000).toString(),
-          formValue: null,
-          status: "extracted"
-        },
-        {
-          label: "Expiry Date",
-          extractedValue: "12/31/2030",
-          formValue: null,
-          status: "valid"
-        }
-      ];
-
-    case "Medical Records":
-      return [
-        {
-          label: "Patient Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Pre-existing Conditions",
-          extractedValue: (data.healthPreExistingConditions || []).join(", ") ||
-            "None reported",
-          formValue:
-            (data.healthPreExistingConditions || []).join(", ") || null,
-          status: data.healthPreExistingConditions?.length
-            ? "matched"
-            : "extracted"
-        },
-        {
-          label: "Primary Physician",
-          extractedValue: data.primaryCarePhysician || "Not specified",
-          formValue: data.primaryCarePhysician || null,
-          status: data.primaryCarePhysician ? "matched" : "extracted"
-        }
-      ];
-
-    case "Income Proof":
-      return [
-        {
-          label: "Employee Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Annual Income",
-          extractedValue: data.annualIncome
-            ? `$${Number(data.annualIncome).toLocaleString()}`
-            : "$75,000",
-          formValue: data.annualIncome || null,
-          status: data.annualIncome ? "matched" : "extracted"
-        },
-        {
-          label: "Income Source",
-          extractedValue: "Primary Employment",
-          formValue: null,
-          status: "valid"
-        }
-      ];
-
-    case "Employment Verification":
-      return [
-        {
-          label: "Employee Name",
-          extractedValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          formValue: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-          status: "matched"
-        },
-        {
-          label: "Employer Name",
-          extractedValue: data.businessName || "Current Employer",
-          formValue: data.businessName || null,
-          status: data.businessName ? "matched" : "extracted"
-        },
-        {
-          label: "Employment Status",
-          extractedValue: "Full-time",
-          formValue: null,
-          status: "valid"
-        }
       ];
 
     case "Business License":
@@ -280,45 +408,21 @@ export const getExtractedFields = (documentType, applicationData) => {
           label: "Business Name",
           extractedValue: data.businessName || "Unknown Business",
           formValue: data.businessName || null,
-          status: data.businessName ? "matched" : "extracted"
+          status: data.businessName ? "matched" : "extracted",
         },
         {
           label: "Business Type",
           extractedValue: data.businessType || "LLC",
           formValue: data.businessType || null,
-          status: data.businessType ? "matched" : "extracted"
+          status: data.businessType ? "matched" : "extracted",
         },
         {
           label: "License Number",
           extractedValue:
             "LIC" + Math.floor(100000 + Math.random() * 900000).toString(),
           formValue: null,
-          status: "extracted"
-        }
-      ];
-
-    case "Financial Statements":
-      return [
-        {
-          label: "Business Name",
-          extractedValue: data.businessName || "Unknown Business",
-          formValue: data.businessName || null,
-          status: data.businessName ? "matched" : "extracted"
+          status: "extracted",
         },
-        {
-          label: "Annual Revenue",
-          extractedValue: data.annualRevenue
-            ? `$${Number(data.annualRevenue).toLocaleString()}`
-            : "$1,200,000",
-          formValue: data.annualRevenue || null,
-          status: data.annualRevenue ? "matched" : "extracted"
-        },
-        {
-          label: "Net Income",
-          extractedValue: "$320,000",
-          formValue: null,
-          status: "valid"
-        }
       ];
 
     default:
@@ -327,20 +431,20 @@ export const getExtractedFields = (documentType, applicationData) => {
           label: "Document Type",
           extractedValue: "Unable to classify",
           formValue: null,
-          status: "warning"
+          status: "warning",
         },
         {
           label: "Text Extracted",
           extractedValue: "Partial text content detected",
           formValue: null,
-          status: "warning"
+          status: "warning",
         },
         {
           label: "Recommendation",
           extractedValue: "Manual review required",
           formValue: null,
-          status: "warning"
-        }
+          status: "warning",
+        },
       ];
   }
 };

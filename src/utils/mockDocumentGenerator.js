@@ -1,93 +1,123 @@
 const typeDocMap = {
+  // Auto collision and vehicle-related claims
   Auto: [
     {
+      fileName: "auto_accident_report.pdf",
+      size: "3.0 MB",
+      type: "Accident Report/Police Report",
+    },
+    {
+      fileName: "auto_repair_estimate.pdf",
+      size: "1.6 MB",
+      type: "Repair Estimate",
+    },
+    {
+      fileName: "auto_damage_photos.jpg",
+      size: "4.8 MB",
+      type: "Photos of Damage",
+    },
+    {
       fileName: "driver_license_front.pdf",
-      size: "2.4 MB",
-      type: "Driver's License"
+      size: "2.1 MB",
+      type: "Driver's License",
     },
-    {
-      fileName: "vehicle_registration_2024.pdf",
-      size: "1.1 MB",
-      type: "Vehicle Registration"
-    },
-    {
-      fileName: "prior_insurance_declaration.pdf",
-      size: "890 KB",
-      type: "Current Insurance Declaration"
-    }
   ],
-  Home: [
+
+  // Home / property damage claims
+  "Home/Property": [
     {
-      fileName: "property_deed_main_st.pdf",
-      size: "3.2 MB",
-      type: "Property Deed"
+      fileName: "property_incident_report.pdf",
+      size: "2.5 MB",
+      type: "Incident Report",
     },
     {
-      fileName: "home_inspection_feb2026.pdf",
-      size: "5.7 MB",
-      type: "Home Inspection Report"
+      fileName: "property_damage_photos.jpg",
+      size: "6.2 MB",
+      type: "Photos of Damage",
     },
     {
-      fileName: "homeowners_insurance_dec.pdf",
-      size: "1.3 MB",
-      type: "Current Insurance Declaration"
-    }
+      fileName: "restoration_repair_estimate.pdf",
+      size: "2.0 MB",
+      type: "Repair Estimate",
+    },
+    {
+      fileName: "property_policy_document.pdf",
+      size: "1.4 MB",
+      type: "Policy Document",
+    },
   ],
+
+  // Health / medical expense claims
+  "Health/Medical": [
+    {
+      fileName: "hospital_bill_itemized.pdf",
+      size: "1.9 MB",
+      type: "Medical Bills/Invoices",
+    },
+    {
+      fileName: "diagnosis_report.pdf",
+      size: "1.6 MB",
+      type: "Diagnosis Report",
+    },
+    {
+      fileName: "prescription_records.pdf",
+      size: "0.7 MB",
+      type: "Prescription Records",
+    },
+    {
+      fileName: "referral_letter_primary_care.pdf",
+      size: "0.6 MB",
+      type: "Referral Letter",
+    },
+  ],
+
+  // Life insurance / death benefit claims
   Life: [
     {
-      fileName: "government_id_scan.pdf",
-      size: "1.9 MB",
-      type: "Government-issued ID"
+      fileName: "death_certificate.pdf",
+      size: "1.2 MB",
+      type: "Death Certificate",
     },
     {
-      fileName: "medical_records_summary.pdf",
-      size: "4.6 MB",
-      type: "Medical Records"
+      fileName: "beneficiary_id.pdf",
+      size: "1.4 MB",
+      type: "Beneficiary ID",
     },
     {
-      fileName: "income_proof_paystubs.pdf",
-      size: "2.1 MB",
-      type: "Income Proof"
-    }
+      fileName: "life_policy_document.pdf",
+      size: "3.1 MB",
+      type: "Policy Document",
+    },
   ],
-  Health: [
-    {
-      fileName: "government_id_health.pdf",
-      size: "1.6 MB",
-      type: "Government-issued ID"
-    },
-    {
-      fileName: "health_records_recent.pdf",
-      size: "4.2 MB",
-      type: "Medical Records"
-    },
-    {
-      fileName: "employment_verification_letter.pdf",
-      size: "950 KB",
-      type: "Employment Verification"
-    }
-  ],
+
+  // Commercial liability and business interruption claims
   Commercial: [
+    {
+      fileName: "business_incident_report.pdf",
+      size: "3.3 MB",
+      type: "Incident Report",
+    },
+    {
+      fileName: "financial_impact_statement.pdf",
+      size: "2.8 MB",
+      type: "Financial Impact Statement",
+    },
+    {
+      fileName: "business_photos_evidence.jpg",
+      size: "5.4 MB",
+      type: "Photos/Evidence",
+    },
     {
       fileName: "business_license_2026.pdf",
       size: "2.8 MB",
-      type: "Business License"
+      type: "Business License",
     },
-    {
-      fileName: "financial_statements_2025.pdf",
-      size: "6.4 MB",
-      type: "Financial Statements"
-    },
-    {
-      fileName: "owner_government_id.pdf",
-      size: "1.5 MB",
-      type: "Government-issued ID"
-    }
-  ]
+  ],
 };
 
 export const mockApplicantData = {
-  "APP-1042": {
+  // Example claim-aligned mock data (kept for potential future use)
+  "CLM-1042": {
     firstName: "Sarah",
     lastName: "Johnson",
     dateOfBirth: "01/15/1990",
@@ -100,12 +130,22 @@ export const mockApplicantData = {
     vinNumber: "1HGCM82633A004352",
     propertyType: "Single Family",
     yearBuilt: "2005",
-    squareFootage: "2100"
-  }
+    squareFootage: "2100",
+  },
 };
 
-export const generateMockDocuments = (application) => {
-  if (!application) return [];
-  return typeDocMap[application.type] || typeDocMap.Auto;
+export const generateMockDocuments = (claim) => {
+  if (!claim) return [];
+
+  // Prefer explicit policyType (for new claims) and fall back to nested data
+  const policyType =
+    claim.policyType || claim.claimantInfo?.policyType || null;
+
+  if (!policyType) {
+    return typeDocMap.Auto;
+  }
+
+  return typeDocMap[policyType] || typeDocMap.Auto;
 };
+
 
