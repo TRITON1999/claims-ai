@@ -138,7 +138,7 @@ const RecentApplicationsTable = ({ applications }) => {
       </div>
       <div className="mt-3 flex justify-end">
         <button
-          onClick={() => navigate("/review-queue")}
+          onClick={() => navigate("/applications")}
           className="text-xs font-medium text-blue-600 hover:text-blue-700"
         >
           View All Applications

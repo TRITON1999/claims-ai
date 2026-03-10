@@ -92,7 +92,62 @@ export const initialApplications = [
     riskAssessment: null,
     humanReview: null,
     policy: null
+  },
+  {
+    id: "APP-1041",
+    name: "Michael Chen",
+    type: "Auto",
+    date: "Mar 10, 2026",
+    riskScore: 72,
+    status: "In Review"
+  },
+  {
+    id: "APP-1040",
+    name: "Emily Rodriguez",
+    type: "Life",
+    date: "Mar 9, 2026",
+    riskScore: 45,
+    status: "Pending"
+  },
+  {
+    id: "APP-1039",
+    name: "James Wilson",
+    type: "Commercial",
+    date: "Mar 9, 2026",
+    riskScore: 88,
+    status: "Rejected"
+  },
+  {
+    id: "APP-1038",
+    name: "Priya Patel",
+    type: "Health",
+    date: "Mar 9, 2026",
+    riskScore: 15,
+    status: "Auto-Approved"
+  },
+  {
+    id: "APP-1037",
+    name: "Robert Kim",
+    type: "Auto",
+    date: "Mar 8, 2026",
+    riskScore: 67,
+    status: "Manually Approved"
+  },
+  {
+    id: "APP-1036",
+    name: "Amanda Foster",
+    type: "Home",
+    date: "Mar 8, 2026",
+    riskScore: 52,
+    status: "In Review"
+  },
+  {
+    id: "APP-1035",
+    name: "David Thompson",
+    type: "Life",
+    date: "Mar 7, 2026",
+    riskScore: 91,
+    status: "Rejected"
   }
-  // Additional seed applications can be added later as needed
 ];
 
