@@ -85,7 +85,7 @@ export const mockPolicies = {
     type: "Commercial",
     status: "Active",
     startDate: "2024-09-01",
-    endDate: "2027-09-01",
+    endDate: "2025-09-01",
     coverageAmount: 2000000,
     deductible: 10000,
     coveredIncidents: [
@@ -104,7 +104,7 @@ export const mockPolicies = {
     ],
     waitingPeriodDays: 60,
     maxClaimsPerYear: 5,
-    claimsThisYear: 0,
+    claimsThisYear: 4,
   },
   "POL-2025-847261": {
     holder: "Priya Patel",

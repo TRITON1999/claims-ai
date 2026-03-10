@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
-import { useApplications } from "../../context/ApplicationContext";
+import { useClaims } from "../../context/ClaimsContext";
+import { useSettings } from "../../context/SettingsContext";
 import { runValidation } from "../../utils/validationEngine";
-import { mockApplicationOverrides } from "../../data/mockValidationOverrides";
 import ValidationScanBar, {
   VALIDATION_CATEGORIES,
 } from "./ValidationScanBar";
@@ -12,15 +12,12 @@ import MissingInfoRequestPanel from "./MissingInfoRequestPanel";
 import ValidationSummary from "./ValidationSummary";
 
 const ValidationPage = () => {
-  const { appId } = useParams();
+  const { claimId } = useParams();
   const navigate = useNavigate();
-  const {
-    getApplication,
-    updateApplication,
-    addAuditLogEntry,
-  } = useApplications();
+  const { getClaim, updateClaim, addAuditLogEntry } = useClaims();
+  const { settings } = useSettings();
 
-  const [application, setApplication] = useState(null);
+  const [claim, setClaim] = useState(null);
   const [validationResults, setValidationResults] = useState(null);
   const [scanStarted, setScanStarted] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
@@ -31,63 +28,60 @@ const ValidationPage = () => {
   const [toastMessage, setToastMessage] = useState("");
 
   useEffect(() => {
-    const app = getApplication(appId);
-    if (!app) return;
+    const currentClaim = getClaim(claimId);
+    if (!currentClaim) return;
 
-    // Merge mock overrides before validation
-    const overrides = mockApplicationOverrides[appId] || {};
-    const mergedApp = { ...app, ...overrides };
-    setApplication(mergedApp);
+    setClaim(currentClaim);
 
-    if (app.validationResults) {
+    if (currentClaim.validationResults) {
       // Revisit: use cached results and skip animation
-      setValidationResults(app.validationResults);
+      setValidationResults(currentClaim.validationResults);
       setScanProgress(100);
       setScanComplete(true);
       setRevealedCategories(VALIDATION_CATEGORIES.map((c) => c.id));
     } else {
-      const results = runValidation(mergedApp);
+      const results = runValidation(currentClaim, settings);
       setValidationResults(results);
 
-      updateApplication(appId, {
+      updateClaim(claimId, {
         validationResults: results,
         validationTimestamp: new Date().toISOString(),
         validationStatus: results.summary.overallStatus,
       });
 
-      addAuditLogEntry(appId, {
+      addAuditLogEntry(claimId, {
         action: "validation_run",
-        details: `First validation layer completed. Completeness: ${results.summary.completenessScore}%`,
+        details: `Policy & claim validation completed. Completeness: ${results.summary.completenessScore}%`,
         actor: "System / John Doe",
       });
 
       setScanStarted(true);
     }
-  }, [appId, getApplication, updateApplication, addAuditLogEntry]);
+  }, [claimId, getClaim, updateClaim, addAuditLogEntry, settings]);
 
   const isRevisit = useMemo(
-    () => !!getApplication(appId)?.validationResults,
-    [appId, getApplication]
+    () => !!getClaim(claimId)?.validationResults,
+    [claimId, getClaim]
   );
 
   const handleReRun = () => {
-    if (!application) return;
-    const results = runValidation(application);
+    if (!claim) return;
+    const results = runValidation(claim, settings);
     setValidationResults(results);
     setScanProgress(0);
     setScanComplete(false);
     setRevealedCategories([]);
     setScanStarted(true);
 
-    updateApplication(appId, {
+    updateClaim(claimId, {
       validationResults: results,
       validationTimestamp: new Date().toISOString(),
       validationStatus: results.summary.overallStatus,
     });
 
-    addAuditLogEntry(appId, {
+    addAuditLogEntry(claimId, {
       action: "validation_rerun",
-      details: `Validation re-run. Completeness: ${results.summary.completenessScore}%`,
+      details: `Policy & claim validation re-run. Completeness: ${results.summary.completenessScore}%`,
       actor: "System / John Doe",
     });
   };
@@ -99,8 +93,8 @@ const ValidationPage = () => {
     );
     setTimeout(() => setToastMessage(""), 3500);
 
-    updateApplication(appId, { status: "Awaiting Info" });
-    addAuditLogEntry(appId, {
+    updateClaim(claimId, { status: "Awaiting Info" });
+    addAuditLogEntry(claimId, {
       action: "info_requested",
       details: `Requested additional information for: ${items
         .map((i) => i.fieldLabel)
@@ -114,10 +108,10 @@ const ValidationPage = () => {
   };
 
   const handleBackToDocuments = () => {
-    navigate(`/applications/${appId}/documents`);
+    navigate(`/claims/${claimId}/documents`);
   };
 
-  const handleProceedToChecklist = () => {
+  const handleProceedToExternalData = () => {
     const score = validationResults?.summary?.completenessScore ?? 0;
     if (score < 50) {
       const confirmed = window.confirm(
@@ -125,13 +119,15 @@ const ValidationPage = () => {
       );
       if (!confirmed) return;
     }
-    navigate(`/applications/${appId}/checklist`);
+    navigate(`/claims/${claimId}/external-data`);
   };
 
-  if (!application || !validationResults) {
+  if (!claim || !validationResults) {
     return (
       <div className="text-gray-900">
-        <h2 className="text-2xl font-semibold mb-2">First Validation Layer</h2>
+        <h2 className="text-2xl font-semibold mb-2">
+          Policy &amp; Claim Validation
+        </h2>
         <p className="text-sm text-gray-600">
           Loading application data and validation results...
         </p>
@@ -148,31 +144,33 @@ const ValidationPage = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
           <div>
             <div className="text-xs text-gray-500 mb-0.5">
-              Dashboard &gt; Applications &gt; {application.id} &gt; Validation
+              Dashboard &gt; Claims &gt; {claim.id} &gt; Policy &amp; Claim
+              Validation
             </div>
             <h2 className="text-xl sm:text-2xl font-semibold">
-              First Validation Layer
+              Policy &amp; Claim Validation
             </h2>
             <p className="text-xs text-gray-600">
-              Automated completeness and consistency checks across the
-              application and documents.
+              Automated policy-level and claim-level checks across the claim,
+              documents, and coverage rules.
             </p>
           </div>
           <div className="flex flex-col items-end text-xs text-gray-600">
             <div>
               <span className="font-semibold text-gray-900 mr-1">
-                {application.id}
+                {claim.id}
               </span>
-              • {application.name || application.personalInfo?.firstName} •{" "}
+              • {claim.name || claim.claimantInfo?.firstName} •{" "}
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700">
-                {application.type || application.insuranceDetails?.insuranceType}{" "}
-                Application
+                {claim.type} Claim
               </span>
             </div>
             <div className="mt-1 text-[11px] text-gray-500">
               Document Intake →{" "}
-              <span className="font-semibold text-blue-600">Validation</span> →
-              Checklist → Risk Assessment → Decision
+              <span className="font-semibold text-blue-600">
+                Policy &amp; Claim Validation
+              </span>{" "}
+              → External Data → Fraud Detection → Payout &amp; Decision
             </div>
           </div>
         </div>
@@ -221,7 +219,7 @@ const ValidationPage = () => {
         {/* Section 3: Missing information request panel */}
         <div className="lg:col-span-1">
           <MissingInfoRequestPanel
-            application={application}
+            application={claim}
             validationResults={validationResults}
             onSendRequest={handleSendInfoRequest}
             onSkip={handleSkipMissingInfo}
@@ -234,7 +232,7 @@ const ValidationPage = () => {
       <ValidationSummary
         summary={summary}
         onBackToDocuments={handleBackToDocuments}
-        onProceedToChecklist={handleProceedToChecklist}
+        onProceedToExternalData={handleProceedToExternalData}
       />
     </div>
   );

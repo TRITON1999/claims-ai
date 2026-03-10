@@ -18,7 +18,7 @@ const getScoreLabel = (score) => {
 const ValidationSummary = ({
   summary,
   onBackToDocuments,
-  onProceedToChecklist,
+  onProceedToExternalData,
 }) => {
   const score = summary?.completenessScore ?? 0;
 
@@ -91,10 +91,10 @@ const ValidationSummary = ({
           </button>
           <button
             type="button"
-            onClick={onProceedToChecklist}
+            onClick={onProceedToExternalData}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700"
           >
-            Proceed to Checklist
+            Proceed to External Data
             <ArrowRight size={14} />
           </button>
         </div>

@@ -1,7 +1,8 @@
 // validationEngine.js
-// Core validation logic for the First Validation Layer
+// Core validation logic for the Policy & Claim Validation layer
 
 import { calculateAge } from "./formatters";
+import { mockPolicies } from "../data/mockPolicies";
 
 const normalizeString = (value) =>
   typeof value === "string" ? value.trim() : value ?? "";
@@ -10,6 +11,33 @@ const isPresent = (value) =>
   value !== null &&
   value !== undefined &&
   (typeof value !== "string" || value.trim() !== "");
+
+const parseMoney = (value) => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  const cleaned = String(value).replace(/[^0-9.-]/g, "");
+  const num = parseFloat(cleaned);
+  return Number.isFinite(num) ? num : null;
+};
+
+const toDate = (value) => {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const diffInDays = (start, end) => {
+  if (!start || !end) return null;
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.floor((end.getTime() - start.getTime()) / msPerDay);
+};
+
+const getPolicyForClaim = (claim) => {
+  const policyNumber =
+    claim.policyNumber || claim.claimantInfo?.policyNumber || "";
+  if (!policyNumber) return { policyNumber: "", policy: null };
+  return { policyNumber, policy: mockPolicies[policyNumber] || null };
+};
 
 const buildCheck = ({
   id,
@@ -27,28 +55,27 @@ const buildCheck = ({
   message,
 });
 
-export const validatePersonalInfo = (application) => {
-  const personal = application.personalInfo || {};
+// ── Category 1: Claimant Information ────────────────────────────────────────
 
-  const firstName = normalizeString(personal.firstName || application.firstName);
-  const lastName = normalizeString(personal.lastName || application.lastName);
-  const dateOfBirth =
-    personal.dateOfBirth || application.dateOfBirth || personal.dob || "";
-  const email = normalizeString(personal.email || application.email);
-  const phone = normalizeString(personal.phone || application.phone);
-  const addressLine1 =
-    normalizeString(personal.addressLine1 || application.addressLine1) || "";
-  const city = normalizeString(personal.city || application.city);
-  const state = normalizeString(personal.state || application.state);
-  const zipCode = normalizeString(personal.zipCode || application.zipCode);
+export const validateClaimantInformation = (claim) => {
+  const claimant = claim.claimantInfo || {};
 
-  // SSN may come from nested or top-level override
-  const ssnLast4 =
-    normalizeString(personal.ssnLast4) ||
-    normalizeString(application.ssnLast4 || "");
+  const firstName = normalizeString(claimant.firstName);
+  const lastName = normalizeString(claimant.lastName);
+  const fullName = `${firstName} ${lastName}`.trim();
+  const dateOfBirth = claimant.dateOfBirth || "";
+  const email = normalizeString(claimant.email);
+  const phone = normalizeString(claimant.phone);
+  const addressLine1 = normalizeString(claimant.addressLine1 || "");
+  const city = normalizeString(claimant.city);
+  const state = normalizeString(claimant.state);
+  const zipCode = normalizeString(claimant.zipCode);
+  const ssnLast4 = normalizeString(claimant.ssnLast4 || "");
+  const { policyNumber, policy } = getPolicyForClaim(claim);
 
   const checks = [];
 
+  // Name + DOB + contact info
   checks.push(
     buildCheck({
       id: "firstName",
@@ -58,7 +85,7 @@ export const validatePersonalInfo = (application) => {
       severity: "high",
       message: isPresent(firstName)
         ? ""
-        : "First name is required for identification.",
+        : "First name is required for claimant identification.",
     })
   );
 
@@ -71,11 +98,10 @@ export const validatePersonalInfo = (application) => {
       severity: "high",
       message: isPresent(lastName)
         ? ""
-        : "Last name is required for identification.",
+        : "Last name is required for claimant identification.",
     })
   );
 
-  // DOB + age sanity check
   const ageFromDob = calculateAge(dateOfBirth);
   let dobStatus = "passed";
   let dobMessage = "";
@@ -83,11 +109,11 @@ export const validatePersonalInfo = (application) => {
   if (!isPresent(dateOfBirth)) {
     dobStatus = "missing";
     dobSeverity = "critical";
-    dobMessage = "Date of birth is required for eligibility checks.";
+    dobMessage = "Date of birth is required for eligibility and KYC checks.";
   } else if (ageFromDob != null && (ageFromDob < 18 || ageFromDob > 90)) {
     dobStatus = "warning";
     dobSeverity = "high";
-    dobMessage = "Age is outside the typical eligible range.";
+    dobMessage = "Age is outside the typical insured range.";
   }
 
   checks.push(
@@ -107,7 +133,7 @@ export const validatePersonalInfo = (application) => {
   let emailMessage = "";
   if (!isPresent(email)) {
     emailStatus = "missing";
-    emailMessage = "Email is required for communication.";
+    emailMessage = "Email is required for claim communication.";
   } else if (!emailRegex.test(email)) {
     emailStatus = "warning";
     emailMessage = "Email format looks unusual.";
@@ -157,7 +183,7 @@ export const validatePersonalInfo = (application) => {
       severity: addressComplete ? "medium" : "high",
       message: addressComplete
         ? ""
-        : "Full mailing address is required for policy documents.",
+        : "Full mailing address is required for policy and claim correspondence.",
     })
   );
 
@@ -167,7 +193,8 @@ export const validatePersonalInfo = (application) => {
   let ssnSeverity = "critical";
   if (!isPresent(ssnLast4)) {
     ssnStatus = "missing";
-    ssnMessage = "Last 4 digits of SSN are required for identity verification.";
+    ssnMessage =
+      "Last 4 digits of SSN are required for identity verification (KYC).";
   } else if (ssnLast4.length !== 4 || !/^\d{4}$/.test(ssnLast4)) {
     ssnStatus = "warning";
     ssnSeverity = "high";
@@ -185,275 +212,453 @@ export const validatePersonalInfo = (application) => {
     })
   );
 
+  // Policy number format + claimant vs policyholder match
+  const policyFormatOk =
+    !!policyNumber && /^POL-\d{4}-\d{6}$/.test(policyNumber);
+
+  let policyNumberStatus = "passed";
+  let policyNumberMessage = "";
+  if (!policyNumber) {
+    policyNumberStatus = "missing";
+    policyNumberMessage = "Policy number is required to validate coverage.";
+  } else if (!policyFormatOk) {
+    policyNumberStatus = "warning";
+    policyNumberMessage = "Policy number format looks unusual.";
+  } else if (!policy) {
+    policyNumberStatus = "mismatch";
+    policyNumberMessage =
+      "Policy number not found in simulated policy records.";
+  }
+
+  checks.push(
+    buildCheck({
+      id: "policyNumber",
+      label: "Policy Number",
+      value: policyNumber,
+      status: policyNumberStatus,
+      severity:
+        policyNumberStatus === "mismatch"
+          ? "critical"
+          : policyNumberStatus === "missing"
+          ? "high"
+          : "medium",
+      message: policyNumberMessage,
+    })
+  );
+
+  let holderStatus = "passed";
+  let holderMessage = "";
+  if (!policy) {
+    holderStatus = "missing";
+    holderMessage = "Cannot verify policyholder without a valid policy.";
+  } else if (!fullName) {
+    holderStatus = "missing";
+    holderMessage =
+      "Claimant name is required to verify they match the policyholder.";
+  } else if (
+    fullName.toLowerCase() !== policy.holder.toLowerCase()
+  ) {
+    holderStatus = "mismatch";
+    holderMessage = `Claimant (${fullName}) does not match policyholder on file (${policy.holder}).`;
+  }
+
+  checks.push(
+    buildCheck({
+      id: "claimantMatchesPolicyholder",
+      label: "Claimant Matches Policyholder",
+      value: policy && fullName ? `${fullName} vs ${policy.holder}` : "",
+      status: holderStatus,
+      severity:
+        holderStatus === "mismatch"
+          ? "critical"
+          : holderStatus === "missing"
+          ? "high"
+          : "medium",
+      message: holderMessage,
+    })
+  );
+
   return {
     id: "personal",
-    name: "Personal Information",
+    name: "Claimant Information",
     checks,
   };
 };
 
-export const validateTypeSpecificFields = (application) => {
-  const insurance = application.insuranceDetails || {};
-  const type = insurance.insuranceType || application.type || "";
+// ── Category 2: Policy Verification ────────────────────────────────────────
+
+export const validatePolicyVerification = (claim) => {
+  const { policyNumber, policy } = getPolicyForClaim(claim);
+  const incident = claim.incidentDetails || {};
+
+  const claimedAmount =
+    parseMoney(claim.claimedAmount ?? incident.claimedAmount) ?? 0;
+  const incidentType = incident.incidentType || incident.claimType || "";
+
+  const incidentDate =
+    toDate(incident.incidentDate || incident.dateOfService || incident.dateOfEvent);
+  const filedDate = toDate(claim.date);
+
+  const policyStart = policy ? toDate(policy.startDate) : null;
+  const policyEnd = policy ? toDate(policy.endDate) : null;
+  const today = new Date();
 
   const checks = [];
 
-  if (type === "Auto") {
-    const vin =
-      normalizeString(insurance.vinNumber) ||
-      normalizeString(application.vinNumber || "");
-    const vehicleYear = normalizeString(insurance.vehicleYear || "");
-
-    let vinStatus = "passed";
-    let vinMessage = "";
-    if (!isPresent(vin)) {
-      vinStatus = "missing";
-      vinMessage = "Vehicle VIN is required for auto policies.";
-    } else if (!/^[A-HJ-NPR-Z0-9]{11,17}$/i.test(vin)) {
-      vinStatus = "mismatch";
-      vinMessage = "VIN format looks invalid. Please double-check.";
-    }
-
-    checks.push(
-      buildCheck({
-        id: "vinNumber",
-        label: "VIN Number",
-        value: vin,
-        status: vinStatus,
-        severity: vinStatus === "missing" ? "critical" : "high",
-        message: vinMessage,
-      })
-    );
-
-    checks.push(
-      buildCheck({
-        id: "vehicleYear",
-        label: "Vehicle Year",
-        value: vehicleYear,
-        status: isPresent(vehicleYear) ? "passed" : "missing",
-        severity: isPresent(vehicleYear) ? "medium" : "high",
-        message: isPresent(vehicleYear)
-          ? ""
-          : "Vehicle year helps determine eligibility and pricing.",
-      })
-    );
-  } else if (type === "Home") {
-    const yearBuilt = normalizeString(insurance.yearBuilt || "");
-    const hasSecuritySystem = insurance.hasSecuritySystem != null
-      ? insurance.hasSecuritySystem
-      : application.hasSecuritySystem;
-
-    let yearStatus = "passed";
-    let yearMessage = "";
-    if (!isPresent(yearBuilt)) {
-      yearStatus = "missing";
-      yearMessage = "Year built is required for property risk evaluation.";
-    } else {
-      const yearNum = parseInt(yearBuilt, 10);
-      if (yearNum && yearNum < 1950) {
-        yearStatus = "warning";
-        yearMessage =
-          "Older properties may require additional underwriting review.";
-      }
-    }
-
-    checks.push(
-      buildCheck({
-        id: "yearBuilt",
-        label: "Year Built",
-        value: yearBuilt,
-        status: yearStatus,
-        severity: yearStatus === "missing" ? "high" : "medium",
-        message: yearMessage,
-      })
-    );
-
-    let securityStatus = "passed";
-    let securityMessage = "";
-    let securitySeverity = "medium";
-    if (hasSecuritySystem == null) {
-      securityStatus = "missing";
-      securitySeverity = "medium";
-      securityMessage = "Security system information is recommended.";
-    }
-
-    checks.push(
-      buildCheck({
-        id: "hasSecuritySystem",
-        label: "Security System",
-        value:
-          hasSecuritySystem == null
-            ? ""
-            : hasSecuritySystem
-            ? "Yes"
-            : "No",
-        status: securityStatus,
-        severity: securitySeverity,
-        message: securityMessage,
-      })
-    );
-  } else if (type === "Life") {
-    const smokerStatus =
-      insurance.smokerStatus != null ? insurance.smokerStatus : application.smokerStatus;
-    const tobaccoUse =
-      insurance.tobaccoUse != null ? insurance.tobaccoUse : application.tobaccoUse;
-
-    let smokerStatusText = "";
-    if (smokerStatus != null) {
-      smokerStatusText = smokerStatus ? "Smoker" : "Non-Smoker";
-    }
-
-    let smokerCheckStatus = "passed";
-    let smokerMessage = "";
-    let smokerSeverity = "medium";
-    if (smokerStatus == null) {
-      smokerCheckStatus = "missing";
-      smokerSeverity = "high";
-      smokerMessage =
-        "Smoker status is required for life insurance underwriting.";
-    } else if (smokerStatus === true) {
-      smokerCheckStatus = "warning";
-      smokerSeverity = "high";
-      smokerMessage = "Smoking status may impact premiums and eligibility.";
-    }
-
-    checks.push(
-      buildCheck({
-        id: "smokerStatus",
-        label: "Smoker Status",
-        value: smokerStatusText,
-        status: smokerCheckStatus,
-        severity: smokerSeverity,
-        message: smokerMessage,
-      })
-    );
-
-    let tobaccoStatus = "passed";
-    let tobaccoMessage = "";
-    if (tobaccoUse == null) {
-      tobaccoStatus = "missing";
-      tobaccoMessage =
-        "Tobacco use information is recommended for more accurate pricing.";
-    }
-
-    checks.push(
-      buildCheck({
-        id: "tobaccoUse",
-        label: "Tobacco Use",
-        value:
-          tobaccoUse == null
-            ? ""
-            : tobaccoUse
-            ? "Uses Tobacco"
-            : "No Tobacco Use",
-        status: tobaccoStatus,
-        severity: tobaccoStatus === "missing" ? "medium" : "low",
-        message: tobaccoMessage,
-      })
-    );
+  // Policy number exists in mockPolicies
+  let policyNumberStatus = "passed";
+  let policyNumberMessage = "";
+  if (!policyNumber) {
+    policyNumberStatus = "missing";
+    policyNumberMessage = "Policy number is required to verify coverage.";
+  } else if (!policy) {
+    policyNumberStatus = "mismatch";
+    policyNumberMessage =
+      "Policy number not found in simulated policy database.";
   }
 
-  return checks;
-};
-
-export const validateInsuranceDetails = (application) => {
-  const insurance = application.insuranceDetails || {};
-  const checks = [];
-
-  const insuranceType =
-    normalizeString(insurance.insuranceType || application.type || "");
   checks.push(
     buildCheck({
-      id: "insuranceType",
-      label: "Insurance Type",
-      value: insuranceType,
-      status: isPresent(insuranceType) ? "passed" : "missing",
-      severity: isPresent(insuranceType) ? "high" : "critical",
-      message: isPresent(insuranceType)
-        ? ""
-        : "Insurance type is required to determine coverage rules.",
+      id: "policyNumberValid",
+      label: "Policy Number Valid",
+      value: policyNumber,
+      status: policyNumberStatus,
+      severity:
+        policyNumberStatus === "mismatch"
+          ? "critical"
+          : policyNumberStatus === "missing"
+          ? "high"
+          : "medium",
+      message: policyNumberMessage,
     })
   );
 
-  const coverageAmount = normalizeString(insurance.coverageAmount || "");
-  let coverageStatus = "passed";
-  let coverageMessage = "";
-  if (!isPresent(coverageAmount)) {
-    coverageStatus = "missing";
-    coverageMessage = "Coverage amount is required.";
-  } else {
-    const coverageNum = parseInt(coverageAmount.replace(/[^0-9]/g, ""), 10);
-    if (coverageNum && coverageNum < 10000) {
-      coverageStatus = "warning";
-      coverageMessage = "Coverage amount is unusually low.";
-    }
+  // Policy status active
+  let statusStatus = "passed";
+  let statusMessage = "";
+  const policyStatus = policy?.status || "";
+  if (!policy) {
+    statusStatus = "missing";
+    statusMessage = "Cannot verify policy status without a valid policy.";
+  } else if (policyStatus !== "Active") {
+    statusStatus = "mismatch";
+    statusMessage = `Policy status is ${policyStatus}, not Active.`;
   }
+
   checks.push(
     buildCheck({
-      id: "coverageAmount",
-      label: "Coverage Amount",
-      value: coverageAmount,
+      id: "policyStatusActive",
+      label: "Policy Status Active",
+      value: policyStatus,
+      status: statusStatus,
+      severity:
+        statusStatus === "mismatch"
+          ? "critical"
+          : statusStatus === "missing"
+          ? "high"
+          : "medium",
+      message: statusMessage,
+    })
+  );
+
+  // Policy not expired (based on today's date)
+  let expiryStatus = "passed";
+  let expiryMessage = "";
+  if (!policy || !policyStart || !policyEnd) {
+    expiryStatus = "missing";
+    expiryMessage =
+      "Cannot confirm policy expiry without start and end dates.";
+  } else if (today < policyStart || today > policyEnd) {
+    expiryStatus = "mismatch";
+    expiryMessage = `Policy is not active as of today (${today
+      .toISOString()
+      .slice(0, 10)}).`;
+  }
+
+  checks.push(
+    buildCheck({
+      id: "policyNotExpired",
+      label: "Policy Not Expired",
+      value:
+        policy && policyStart && policyEnd
+          ? `${policyStart.toISOString().slice(0, 10)} → ${policyEnd
+              .toISOString()
+              .slice(0, 10)}`
+          : "",
+      status: expiryStatus,
+      severity:
+        expiryStatus === "mismatch"
+          ? "critical"
+          : expiryStatus === "missing"
+          ? "high"
+          : "medium",
+      message: expiryMessage,
+    })
+  );
+
+  // Incident within policy period
+  let incidentPeriodStatus = "passed";
+  let incidentPeriodMessage = "";
+  if (!incidentDate) {
+    incidentPeriodStatus = "missing";
+    incidentPeriodMessage =
+      "Incident date is required to confirm coverage period.";
+  } else if (!policyStart || !policyEnd) {
+    incidentPeriodStatus = "missing";
+    incidentPeriodMessage =
+      "Cannot validate incident timing without policy dates.";
+  } else if (incidentDate < policyStart || incidentDate > policyEnd) {
+    incidentPeriodStatus = "mismatch";
+    incidentPeriodMessage =
+      "Incident date falls outside the policy effective period.";
+  }
+
+  checks.push(
+    buildCheck({
+      id: "incidentWithinPolicyPeriod",
+      label: "Incident Within Policy Period",
+      value: incidentDate ? incidentDate.toISOString().slice(0, 10) : "",
+      status: incidentPeriodStatus,
+      severity:
+        incidentPeriodStatus === "mismatch"
+          ? "critical"
+          : incidentPeriodStatus === "missing"
+          ? "high"
+          : "medium",
+      message: incidentPeriodMessage,
+    })
+  );
+
+  // Waiting period satisfied
+  const waitingDays = policy?.waitingPeriodDays ?? 0;
+  let waitingStatus = "passed";
+  let waitingMessage = "";
+  if (!policy || !policyStart || !incidentDate) {
+    waitingStatus = "missing";
+    waitingMessage =
+      "Cannot evaluate waiting period without policy and incident dates.";
+  } else if (waitingDays > 0) {
+    const daysFromStart = diffInDays(policyStart, incidentDate);
+    if (daysFromStart !== null && daysFromStart < waitingDays) {
+      waitingStatus = "mismatch";
+      waitingMessage = `Incident occurred ${daysFromStart} days after policy start, below waiting period of ${waitingDays} days.`;
+    }
+  }
+
+  checks.push(
+    buildCheck({
+      id: "waitingPeriodSatisfied",
+      label: "Waiting Period Satisfied",
+      value:
+        waitingDays > 0
+          ? `${waitingDays} day waiting period`
+          : "No waiting period",
+      status: waitingStatus,
+      severity:
+        waitingStatus === "mismatch"
+          ? "critical"
+          : waitingStatus === "missing"
+          ? "high"
+          : "medium",
+      message: waitingMessage,
+    })
+  );
+
+  // Incident type covered
+  const covered =
+    policy &&
+    incidentType &&
+    policy.coveredIncidents?.includes(incidentType);
+
+  let incidentTypeStatus = "passed";
+  let incidentTypeMessage = "";
+  if (!policy) {
+    incidentTypeStatus = "missing";
+    incidentTypeMessage =
+      "Cannot verify coverage without a valid policy.";
+  } else if (!incidentType) {
+    incidentTypeStatus = "missing";
+    incidentTypeMessage =
+      "Incident type is required to check coverage rules.";
+  } else if (!covered) {
+    incidentTypeStatus = "mismatch";
+    incidentTypeMessage = `Incident type "${incidentType}" is not listed as covered for this policy.`;
+  }
+
+  checks.push(
+    buildCheck({
+      id: "incidentTypeCovered",
+      label: "Incident Type Covered",
+      value: incidentType,
+      status: incidentTypeStatus,
+      severity:
+        incidentTypeStatus === "mismatch"
+          ? "critical"
+          : incidentTypeStatus === "missing"
+          ? "high"
+          : "medium",
+      message: incidentTypeMessage,
+    })
+  );
+
+  // No exclusions apply (including life contestability period heuristic)
+  let exclusionStatus = "passed";
+  let exclusionMessage = "";
+  if (!policy || !incidentType) {
+    exclusionStatus = "missing";
+    exclusionMessage =
+      "Cannot evaluate exclusions without policy and incident type.";
+  } else if (policy.exclusions?.includes(incidentType)) {
+    exclusionStatus = "mismatch";
+    exclusionMessage = `Incident appears to fall under a listed exclusion (${incidentType}).`;
+  }
+
+  // Life policy contestability period → warning / possible exclusion
+  if (
+    exclusionStatus === "passed" &&
+    policy?.type === "Life" &&
+    policyStart &&
+    incidentDate &&
+    policy.contestabilityPeriodYears
+  ) {
+    const daysFromStart = diffInDays(policyStart, incidentDate);
+    const contestabilityDays = policy.contestabilityPeriodYears * 365;
+    if (daysFromStart !== null && daysFromStart < contestabilityDays) {
+      exclusionStatus = "warning";
+      exclusionMessage =
+        "Claim falls within the life policy contestability period — review for possible exclusions or misrepresentation.";
+    }
+  }
+
+  checks.push(
+    buildCheck({
+      id: "noExclusionsApply",
+      label: "No Exclusions Apply",
+      value: policy ? `${policy.type} Policy` : "",
+      status: exclusionStatus,
+      severity:
+        exclusionStatus === "mismatch"
+          ? "critical"
+          : exclusionStatus === "warning"
+          ? "high"
+          : exclusionStatus === "missing"
+          ? "high"
+          : "medium",
+      message: exclusionMessage,
+    })
+  );
+
+  // Claimed amount vs coverage
+  const coverageAmount = policy ? policy.coverageAmount : null;
+  let coverageStatus = "passed";
+  let coverageMessage = "";
+  if (!coverageAmount || !claimedAmount) {
+    coverageStatus = "missing";
+    coverageMessage =
+      "Need both claimed amount and policy coverage limit to validate.";
+  } else if (claimedAmount > coverageAmount) {
+    coverageStatus = "mismatch";
+    coverageMessage = `Claimed amount ($${claimedAmount.toLocaleString()}) exceeds coverage limit ($${coverageAmount.toLocaleString()}).`;
+  }
+
+  checks.push(
+    buildCheck({
+      id: "claimedAmountWithinCoverage",
+      label: "Claimed Amount Within Coverage",
+      value:
+        claimedAmount && coverageAmount
+          ? `$${claimedAmount.toLocaleString()} of $${coverageAmount.toLocaleString()}`
+          : "",
       status: coverageStatus,
-      severity: coverageStatus === "missing" ? "high" : "medium",
+      severity:
+        coverageStatus === "mismatch"
+          ? "critical"
+          : coverageStatus === "missing"
+          ? "high"
+          : "medium",
       message: coverageMessage,
     })
   );
 
-  const policyStartDate =
-    insurance.policyStartDate || application.policyStartDate || "";
+  // Deductible noted (always passes, just informational)
+  const deductible = policy?.deductible ?? 0;
   checks.push(
     buildCheck({
-      id: "policyStartDate",
-      label: "Policy Start Date",
-      value: policyStartDate,
-      status: isPresent(policyStartDate) ? "passed" : "missing",
-      severity: isPresent(policyStartDate) ? "medium" : "high",
-      message: isPresent(policyStartDate)
-        ? ""
-        : "Policy start date is required for effective coverage.",
+      id: "deductibleNoted",
+      label: "Deductible Noted",
+      value: policy ? `$${deductible.toLocaleString()}` : "",
+      status: "passed",
+      severity: "low",
+      message: policy
+        ? `Deductible: $${deductible.toLocaleString()} will be applied to covered losses.`
+        : "Deductible information not available without a valid policy.",
     })
   );
 
-  const paymentFrequency = normalizeString(insurance.paymentFrequency || "");
+  // Claims limit not exceeded (with near-limit warning)
+  const maxClaims = policy?.maxClaimsPerYear;
+  const claimsThisYear = policy?.claimsThisYear;
+  let limitStatus = "passed";
+  let limitMessage = "";
+  if (maxClaims == null || claimsThisYear == null) {
+    limitStatus = "missing";
+    limitMessage =
+      "Annual claims limit data not available for this policy.";
+  } else if (claimsThisYear >= maxClaims) {
+    limitStatus = "mismatch";
+    limitMessage = `Annual claims limit reached (${claimsThisYear}/${maxClaims}).`;
+  } else if (maxClaims - claimsThisYear <= 1) {
+    limitStatus = "warning";
+    limitMessage = `Annual claims nearly at limit (${claimsThisYear}/${maxClaims}).`;
+  } else {
+    limitMessage = `Claims this year: ${claimsThisYear}/${maxClaims}.`;
+  }
+
   checks.push(
     buildCheck({
-      id: "paymentFrequency",
-      label: "Payment Frequency",
-      value: paymentFrequency,
-      status: isPresent(paymentFrequency) ? "passed" : "missing",
-      severity: isPresent(paymentFrequency) ? "medium" : "medium",
-      message: isPresent(paymentFrequency)
-        ? ""
-        : "Payment frequency helps set up billing correctly.",
+      id: "claimsLimitNotExceeded",
+      label: "Claims Limit Not Exceeded",
+      value:
+        maxClaims != null && claimsThisYear != null
+          ? `${claimsThisYear}/${maxClaims} this year`
+          : "",
+      status: limitStatus,
+      severity:
+        limitStatus === "mismatch"
+          ? "critical"
+          : limitStatus === "warning"
+          ? "high"
+          : limitStatus === "missing"
+          ? "medium"
+          : "medium",
+      message: limitMessage,
     })
   );
-
-  // Type-specific checks
-  const typeSpecificChecks = validateTypeSpecificFields(application);
-  checks.push(...typeSpecificChecks);
 
   return {
     id: "insurance",
-    name: "Insurance Details",
+    name: "Policy Verification",
     checks,
   };
 };
 
-export const validateDocuments = (application) => {
-  const documents = application.documents || [];
+// ── Category 3: Document Verification ───────────────────────────────────────
+
+export const validateDocuments = (claim) => {
+  const documents = claim.documents || [];
   const checks = [];
 
   const hasAnyDocuments = documents.length > 0;
   checks.push(
     buildCheck({
       id: "requiredDocuments",
-      label: "Required Documents Uploaded",
+      label: "Required Claim Documents Uploaded",
       value: hasAnyDocuments ? `${documents.length} document(s)` : "",
       status: hasAnyDocuments ? "passed" : "missing",
       severity: hasAnyDocuments ? "high" : "critical",
       message: hasAnyDocuments
         ? ""
-        : "At least one supporting document is required.",
+        : "At least one supporting claim document (e.g., report, estimate, bill) is required.",
     })
   );
 
@@ -481,46 +686,49 @@ export const validateDocuments = (application) => {
           : "low",
       message:
         documents.length === 0
-          ? "No documents provided."
+          ? "No documents provided to support the claim."
           : lowConfidenceDocs.length > 0
-          ? "Some documents have lower classification confidence."
+          ? "Some documents have lower classification confidence — review recommended."
           : "",
     })
   );
 
-  // Expiry and consistency are simulated based on available fields
+  // Expiry and validity are simulated based on available fields
   checks.push(
     buildCheck({
       id: "documentExpiry",
-      label: "Document Expiry Dates",
-      value: "No obvious expiry issues detected",
-      status: "passed",
-      severity: "low",
-      message: "",
+      label: "Document Expiry / Validity",
+      value: "No obvious expiry issues detected in uploaded documents.",
+      status: hasAnyDocuments ? "passed" : "missing",
+      severity: hasAnyDocuments ? "low" : "medium",
+      message: hasAnyDocuments
+        ? ""
+        : "Cannot assess document validity without any uploads.",
     })
   );
 
-  const applicantName =
-    (application.personalInfo &&
-      `${application.personalInfo.firstName || ""} ${
-        application.personalInfo.lastName || ""
-      }`.trim()) ||
-    normalizeString(application.name || "");
+  const claimantName = claim.claimantInfo
+    ? `${claim.claimantInfo.firstName || ""} ${
+        claim.claimantInfo.lastName || ""
+      }`.trim()
+    : normalizeString(claim.name || "");
+
+  const primaryNameToken =
+    (claim.claimantInfo?.lastName || claim.name || "")
+      .toString()
+      .split(" ")[0] || "";
 
   const nameInDocs = documents.some((doc) =>
-    (doc.fileName || "").toLowerCase().includes(
-      (application.personalInfo?.lastName || application.name || "")
-        .toString()
-        .split(" ")[0]
-        .toLowerCase()
-    )
+    (doc.fileName || "")
+      .toLowerCase()
+      .includes(primaryNameToken.toLowerCase())
   );
 
   checks.push(
     buildCheck({
-      id: "documentFormConsistency",
-      label: "Document-Form Data Consistency",
-      value: applicantName,
+      id: "documentClaimConsistency",
+      label: "Document-Claim Consistency (Names / Data)",
+      value: claimantName,
       status: documents.length === 0 ? "missing" : nameInDocs ? "passed" : "warning",
       severity: documents.length === 0 ? "high" : nameInDocs ? "low" : "medium",
       message:
@@ -528,7 +736,7 @@ export const validateDocuments = (application) => {
           ? "Cannot verify consistency without documents."
           : nameInDocs
           ? ""
-          : "Could not confidently match applicant name in uploaded documents.",
+          : "Could not confidently match claimant name in uploaded documents — manual review recommended.",
     })
   );
 
@@ -539,282 +747,384 @@ export const validateDocuments = (application) => {
   };
 };
 
-export const validateCrossReferences = (application) => {
-  const personal = application.personalInfo || {};
-  const insurance = application.insuranceDetails || {};
+// ── Category 4: Claim Consistency Checks ───────────────────────────────────
 
-  const fullNameForm = `${personal.firstName || ""} ${
-    personal.lastName || ""
-  }`.trim();
-  const policyHolder = normalizeString(insurance.policyHolder || application.name);
+const checkAmountConsistency = (claimedAmount, documentedAmount, settings) => {
+  // documentedAmount = sum of costs from repair estimates, medical bills, etc.
+  // If claimed amount is more than 20% above documented costs, flag as warning
+  // If more than 50% above, flag as critical (possible fraud)
+  if (!documentedAmount) {
+    return {
+      status: "warning",
+      message: "No cost documentation to verify against",
+    };
+  }
 
-  const addressForm = [
-    personal.addressLine1,
-    personal.city,
-    personal.state,
-    personal.zipCode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const warningPct =
+    settings?.amountInflationWarning != null
+      ? settings.amountInflationWarning
+      : 20;
+  const criticalPct =
+    settings?.amountInflationCritical != null
+      ? settings.amountInflationCritical
+      : 50;
 
-  const addressPolicy = [
-    insurance.propertyAddressLine1,
-    insurance.propertyCity,
-    insurance.propertyState,
-    insurance.propertyZipCode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const ratio = claimedAmount / documentedAmount;
+  if (ratio <= 1 + warningPct / 100) {
+    return {
+      status: "passed",
+      message: `Claimed $${claimedAmount.toLocaleString()} aligns with documented costs $${documentedAmount.toLocaleString()}`,
+    };
+  }
+  if (ratio <= 1 + criticalPct / 100) {
+    return {
+      status: "warning",
+      message: `Claimed amount ($${claimedAmount.toLocaleString()}) is ${Math.round(
+        (ratio - 1) * 100
+      )}% above documented costs ($${documentedAmount.toLocaleString()})`,
+    };
+  }
+  return {
+    status: "mismatch",
+    message: `Claimed amount ($${claimedAmount.toLocaleString()}) is ${Math.round(
+      (ratio - 1) * 100
+    )}% above documented costs ($${documentedAmount.toLocaleString()}) — Possible inflation`,
+  };
+};
+
+export const validateClaimConsistency = (claim, settings) => {
+  const incident = claim.incidentDetails || {};
+  const documents = claim.documents || [];
+
+  const claimedAmount =
+    parseMoney(claim.claimedAmount ?? incident.claimedAmount) ?? 0;
+
+  // Heuristic documented amount:
+  // - Auto claims: use repair estimate
+  // - Property: use emergency repair cost as partial doc
+  // - Commercial liability: approximate from financial impact where available
+  let documentedAmount = null;
+  if (incident.estimatedRepairCost) {
+    documentedAmount = parseMoney(incident.estimatedRepairCost);
+  } else if (incident.emergencyRepairCost) {
+    documentedAmount = parseMoney(incident.emergencyRepairCost);
+  } else if (incident.estimatedDailyRevenueLoss) {
+    // Approximate 20 days of business interruption for documentation
+    documentedAmount =
+      parseMoney(incident.estimatedDailyRevenueLoss) != null
+        ? parseMoney(incident.estimatedDailyRevenueLoss) * 20
+        : null;
+  }
+
+  const amountResult = checkAmountConsistency(
+    claimedAmount,
+    documentedAmount,
+    settings
+  );
 
   const checks = [];
 
+  // Incident date consistent across claim artifacts (simulated)
+  const incidentDate = incident.incidentDate || incident.dateOfService || "";
+  let incidentDateStatus = "passed";
+  let incidentDateMessage = "";
+  if (!incidentDate) {
+    incidentDateStatus = "missing";
+    incidentDateMessage =
+      "Incident date is missing — cannot compare across documents.";
+  } else if (!documents.length) {
+    incidentDateStatus = "warning";
+    incidentDateMessage =
+      "No dated documents to cross-check incident date against.";
+  }
+
   checks.push(
     buildCheck({
-      id: "nameConsistency",
-      label: "Name Consistency Across Documents",
-      value: fullNameForm || policyHolder,
-      status:
-        fullNameForm && policyHolder && fullNameForm !== policyHolder
-          ? "mismatch"
-          : isPresent(fullNameForm || policyHolder)
-          ? "passed"
-          : "missing",
+      id: "incidentDateConsistency",
+      label: "Incident Date Consistent Across Documents",
+      value: incidentDate,
+      status: incidentDateStatus,
       severity:
-        fullNameForm && policyHolder && fullNameForm !== policyHolder
+        incidentDateStatus === "missing"
           ? "high"
-          : isPresent(fullNameForm || policyHolder)
+          : incidentDateStatus === "warning"
           ? "medium"
-          : "high",
-      message:
-        fullNameForm && policyHolder && fullNameForm !== policyHolder
-          ? "Applicant name differs from policy holder name."
-          : "",
+          : "low",
+      message: incidentDateMessage,
     })
   );
 
+  // Claimed amount vs documented costs
   checks.push(
     buildCheck({
-      id: "addressConsistency",
-      label: "Address Consistency",
-      value: addressForm || addressPolicy,
-      status:
-        addressForm && addressPolicy && addressForm !== addressPolicy
-          ? "warning"
-          : isPresent(addressForm || addressPolicy)
-          ? "passed"
-          : "missing",
+      id: "amountConsistency",
+      label: "Claimed Amount vs Documented Costs",
+      value:
+        claimedAmount && documentedAmount
+          ? `$${claimedAmount.toLocaleString()} vs $${documentedAmount.toLocaleString()}`
+          : claimedAmount
+          ? `$${claimedAmount.toLocaleString()}`
+          : "",
+      status: amountResult.status,
       severity:
-        addressForm && addressPolicy && addressForm !== addressPolicy
-          ? "medium"
-          : isPresent(addressForm || addressPolicy)
-          ? "medium"
+        amountResult.status === "mismatch"
+          ? "critical"
+          : amountResult.status === "warning"
+          ? "high"
           : "medium",
-      message:
-        addressForm && addressPolicy && addressForm !== addressPolicy
-          ? "Mailing address differs from insured property address."
-          : "",
+      message: amountResult.message,
     })
   );
 
-  checks.push(
-    buildCheck({
-      id: "dobConsistency",
-      label: "Date of Birth Consistency",
-      value: personal.dateOfBirth || application.dateOfBirth || "",
-      status: isPresent(personal.dateOfBirth || application.dateOfBirth)
-        ? "passed"
-        : "missing",
-      severity: isPresent(personal.dateOfBirth || application.dateOfBirth)
-        ? "low"
-        : "medium",
-      message: "",
-    })
+  // Claimant name consistency across documents
+  const claimantName = claim.claimantInfo
+    ? `${claim.claimantInfo.firstName || ""} ${
+        claim.claimantInfo.lastName || ""
+      }`.trim()
+    : normalizeString(claim.name || "");
+  const lastNameToken =
+    (claim.claimantInfo?.lastName || claim.name || "")
+      .toString()
+      .split(" ")[0] || "";
+
+  const namePresentInDocs = documents.some((doc) =>
+    (doc.fileName || "")
+      .toLowerCase()
+      .includes(lastNameToken.toLowerCase())
   );
 
-  const insuranceType =
-    normalizeString(insurance.insuranceType || application.type || "");
-  const docs = application.documents || [];
-  const typeMatchesDocs =
-    insuranceType &&
-    docs.some((doc) =>
-      (doc.type || "").toLowerCase().includes(insuranceType.toLowerCase())
-    );
+  let nameStatus = "passed";
+  let nameMessage = "";
+  if (!claimantName) {
+    nameStatus = "missing";
+    nameMessage =
+      "Claimant name not available to cross-check against documents.";
+  } else if (!documents.length) {
+    nameStatus = "warning";
+    nameMessage = "No documents available to confirm claimant identity.";
+  } else if (!namePresentInDocs) {
+    nameStatus = "warning";
+    nameMessage =
+      "Could not confidently match claimant name in uploaded documents.";
+  }
 
   checks.push(
     buildCheck({
-      id: "insuranceTypeVsDocs",
-      label: "Insurance Type vs Document Match",
-      value: insuranceType,
-      status:
-        docs.length === 0
-          ? "missing"
-          : typeMatchesDocs
-          ? "passed"
-          : "warning",
+      id: "claimantNameConsistency",
+      label: "Claimant Name Consistent Across Documents",
+      value: claimantName,
+      status: nameStatus,
       severity:
-        docs.length === 0 ? "high" : typeMatchesDocs ? "low" : "medium",
-      message:
-        docs.length === 0
-          ? "No documents available to verify insurance type."
-          : typeMatchesDocs
-          ? ""
-          : "Uploaded documents do not clearly match the selected insurance type.",
+        nameStatus === "missing"
+          ? "high"
+          : nameStatus === "warning"
+          ? "medium"
+          : "low",
+      message: nameMessage,
+    })
+  );
+
+  // Incident description consistency (simulated via presence of incident / accident reports)
+  const hasIncidentReport = documents.some((doc) =>
+    (doc.type || "").toLowerCase().includes("incident")
+  );
+  const hasAccidentReport = documents.some((doc) =>
+    (doc.type || "").toLowerCase().includes("accident")
+  );
+
+  let descStatus = "passed";
+  let descMessage = "";
+  if (!incident.incidentDescription && !incident.claimType) {
+    descStatus = "missing";
+    descMessage = "No structured incident description on file.";
+  } else if (!documents.length) {
+    descStatus = "warning";
+    descMessage =
+      "No incident or accident reports uploaded to confirm description.";
+  } else if (!hasIncidentReport && !hasAccidentReport) {
+    descStatus = "warning";
+    descMessage =
+      "Uploaded documents do not include a clear incident/accident report — description consistency cannot be fully verified.";
+  }
+
+  checks.push(
+    buildCheck({
+      id: "incidentDescriptionConsistency",
+      label: "Incident Description Consistent Across Documents",
+      value:
+        incident.incidentDescription ||
+        incident.claimType ||
+        "",
+      status: descStatus,
+      severity:
+        descStatus === "missing"
+          ? "high"
+          : descStatus === "warning"
+          ? "medium"
+          : "low",
+      message: descMessage,
     })
   );
 
   return {
     id: "crossReference",
-    name: "Cross-Reference Checks",
+    name: "Claim Consistency Checks",
     checks,
   };
 };
 
-export const validateRegulatory = (application) => {
-  const personal = application.personalInfo || {};
-  const insurance = application.insuranceDetails || {};
+// ── Category 5: Regulatory & Compliance ────────────────────────────────────
 
-  const insuranceType =
-    normalizeString(insurance.insuranceType || application.type || "");
-  const coverageAmountStr = normalizeString(insurance.coverageAmount || "");
-  const coverageAmount = coverageAmountStr
-    ? parseInt(coverageAmountStr.replace(/[^0-9]/g, ""), 10)
-    : null;
+export const validateRegulatory = (claim) => {
+  const claimant = claim.claimantInfo || {};
+  const incident = claim.incidentDetails || {};
 
-  const dob = personal.dateOfBirth || application.dateOfBirth || "";
+  const dob = claimant.dateOfBirth || "";
   const age = calculateAge(dob);
+  const incidentDate =
+    incident.incidentDate || incident.dateOfService || incident.dateOfEvent;
+  const filedDateStr = claim.date;
+  const incidentDateObj = toDate(incidentDate);
+  const filedDateObj = toDate(filedDateStr);
+
+  const riskScore = claim.riskScore ?? null;
 
   const checks = [];
 
-  // Minimum age requirement
-  let ageStatus = "passed";
-  let ageMessage = "";
-  if (!dob) {
-    ageStatus = "missing";
-    ageMessage = "Date of birth is required to verify minimum age.";
-  } else if (age != null && age < 18) {
-    ageStatus = "mismatch";
-    ageMessage = "Applicant appears to be under the minimum age requirement.";
+  // Filing within statute of limitations (simple 2-year rule of thumb)
+  let filingStatus = "passed";
+  let filingMessage = "";
+  if (!incidentDateObj || !filedDateObj) {
+    filingStatus = "missing";
+    filingMessage =
+      "Need both incident date and filing date to evaluate statute of limitations.";
+  } else {
+    const days = diffInDays(incidentDateObj, filedDateObj);
+    if (days != null && days > 365 * 2) {
+      filingStatus = "mismatch";
+      filingMessage =
+        "Claim appears to be filed outside a typical 2-year statute of limitations — legal review required.";
+    }
   }
 
   checks.push(
     buildCheck({
-      id: "minimumAge",
-      label: "Minimum Age Requirement",
-      value: age != null ? `${age} years` : "",
-      status: ageStatus,
-      severity:
-        ageStatus === "mismatch"
-          ? "critical"
-          : ageStatus === "missing"
-          ? "high"
-          : "medium",
-      message: ageMessage,
-    })
-  );
-
-  // Coverage limits within range (simulated per type)
-  let coverageStatus = "passed";
-  let coverageMessage = "";
-  if (coverageAmount == null) {
-    coverageStatus = "missing";
-    coverageMessage = "Coverage amount is required for limit checks.";
-  } else if (insuranceType === "Auto" && coverageAmount > 250000) {
-    coverageStatus = "warning";
-    coverageMessage = "Coverage amount is above typical auto limits.";
-  } else if (insuranceType === "Home" && coverageAmount > 2000000) {
-    coverageStatus = "warning";
-    coverageMessage = "Coverage amount is unusually high for home policies.";
-  }
-
-  checks.push(
-    buildCheck({
-      id: "coverageLimits",
-      label: "Coverage Limits Within Range",
-      value: coverageAmountStr,
-      status: coverageStatus,
-      severity:
-        coverageStatus === "missing"
-          ? "high"
-          : coverageStatus === "warning"
-          ? "medium"
-          : "medium",
-      message: coverageMessage,
-    })
-  );
-
-  // Required disclosures present (simple simulated boolean)
-  const disclosuresAccepted =
-    insurance.disclosuresAccepted != null
-      ? insurance.disclosuresAccepted
-      : application.disclosuresAccepted;
-
-  let disclosuresStatus = "passed";
-  let disclosuresMessage = "";
-  if (disclosuresAccepted == null) {
-    disclosuresStatus = "missing";
-    disclosuresMessage =
-      "Regulatory disclosures acknowledgment is required before approval.";
-  } else if (disclosuresAccepted === false) {
-    disclosuresStatus = "mismatch";
-    disclosuresMessage =
-      "Applicant has not accepted required disclosures. Cannot auto-approve.";
-  }
-
-  checks.push(
-    buildCheck({
-      id: "requiredDisclosures",
-      label: "Required Disclosures Present",
+      id: "statuteOfLimitations",
+      label: "Filing Within Statute of Limitations",
       value:
-        disclosuresAccepted == null
-          ? ""
-          : disclosuresAccepted
-          ? "Accepted"
-          : "Not Accepted",
-      status: disclosuresStatus,
+        incidentDate && filedDateStr
+          ? `${incidentDate} → ${filedDateStr}`
+          : "",
+      status: filingStatus,
       severity:
-        disclosuresStatus === "mismatch"
+        filingStatus === "mismatch"
           ? "critical"
-          : disclosuresStatus === "missing"
+          : filingStatus === "missing"
           ? "high"
           : "medium",
-      message: disclosuresMessage,
+      message: filingMessage,
     })
   );
 
-  // State-specific requirements (simple check on presence of state)
-  const state = personal.state || application.state || "";
+  // KYC / AML screening (simulated based on risk + amount)
+  const claimedAmount =
+    parseMoney(claim.claimedAmount ?? incident.claimedAmount) ?? 0;
+
+  let kycStatus = "passed";
+  let kycMessage = "No obvious KYC/AML concerns based on profile and claim.";
+  if (claimedAmount > 250000 || (riskScore != null && riskScore >= 80)) {
+    kycStatus = "warning";
+    kycMessage =
+      "High claim amount and/or elevated risk score — enhanced KYC/AML review recommended.";
+  }
+
+  checks.push(
+    buildCheck({
+      id: "kycAml",
+      label: "KYC / AML Screening",
+      value:
+        claimedAmount > 0
+          ? `$${claimedAmount.toLocaleString()}`
+          : "",
+      status: kycStatus,
+      severity: kycStatus === "warning" ? "high" : "medium",
+      message: kycMessage,
+    })
+  );
+
+  // OFAC check (always simulated as clear in this demo)
+  checks.push(
+    buildCheck({
+      id: "ofac",
+      label: "OFAC / Sanctions Check",
+      value: claimant.lastName ? claimant.lastName : "",
+      status: "passed",
+      severity: "low",
+      message: "No matches found in simulated OFAC/sanctions screening.",
+    })
+  );
+
+  // State-specific filing requirements (based on claimant state presence)
+  const state = claimant.state || "";
+  let stateStatus = "passed";
+  let stateMessage = "";
+  if (!state) {
+    stateStatus = "missing";
+    stateMessage =
+      "State of residence is required to apply state-specific filing rules.";
+  }
+
   checks.push(
     buildCheck({
       id: "stateSpecific",
-      label: "State-Specific Requirements",
+      label: "State-Specific Filing Requirements",
       value: state,
-      status: isPresent(state) ? "passed" : "missing",
-      severity: isPresent(state) ? "medium" : "medium",
-      message: isPresent(state)
-        ? ""
-        : "State is required to determine jurisdiction-specific rules.",
+      status: stateStatus,
+      severity: stateStatus === "missing" ? "medium" : "medium",
+      message: stateMessage,
+    })
+  );
+
+  // Anti-fraud compliance (ties into later fraud engine but flagged here for attention)
+  let fraudStatus = "passed";
+  let fraudMessage = "No immediate anti-fraud compliance blockers detected.";
+  if (riskScore != null && riskScore >= 80) {
+    fraudStatus = "warning";
+    fraudMessage =
+      "High-risk claim — ensure anti-fraud procedures and documentation are followed.";
+  }
+
+  checks.push(
+    buildCheck({
+      id: "antiFraudCompliance",
+      label: "Anti-Fraud Compliance",
+      value: riskScore != null ? `Risk Score: ${riskScore}` : "",
+      status: fraudStatus,
+      severity: fraudStatus === "warning" ? "high" : "medium",
+      message: fraudMessage,
     })
   );
 
   return {
     id: "regulatory",
-    name: "Basic Regulatory Checks",
+    name: "Regulatory & Compliance",
     checks,
   };
 };
 
 /**
- * Runs all validation checks on an application and returns structured results.
- * @param {Object} application - The full application object from global state
+ * Runs all validation checks on a claim and returns structured results.
+ * @param {Object} claim - The full claim object from global state
+ * @param {Object} settings - Optional system settings (thresholds, etc.)
  * @returns {Object} - Categorized validation results
  */
-export const runValidation = (application) => {
+export const runValidation = (claim, settings) => {
   const results = {
-    personal: validatePersonalInfo(application),
-    insurance: validateInsuranceDetails(application),
-    documents: validateDocuments(application),
-    crossReference: validateCrossReferences(application),
-    regulatory: validateRegulatory(application),
+    personal: validateClaimantInformation(claim),
+    insurance: validatePolicyVerification(claim),
+    documents: validateDocuments(claim),
+    crossReference: validateClaimConsistency(claim, settings),
+    regulatory: validateRegulatory(claim),
   };
 
   // Calculate overall summary

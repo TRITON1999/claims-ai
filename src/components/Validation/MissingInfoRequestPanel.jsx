@@ -118,11 +118,11 @@ const MissingInfoRequestPanel = ({
         </div>
         <div>
           <h3 className="text-sm font-semibold text-gray-900">
-            Request Missing Information
+            Request Missing Claim Information
           </h3>
           <p className="text-xs text-gray-500">
-            The following required fields are missing or inconsistent. Select
-            items to include in an information request.
+            The following claim-critical items are missing or inconsistent.
+            Select items to include in an information request to the claimant.
           </p>
         </div>
       </div>

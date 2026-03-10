@@ -3,7 +3,7 @@ import { useEffect, useMemo } from "react";
 const validationCategories = [
   {
     id: "personal",
-    name: "Personal Information",
+    name: "Claimant Information",
     checks: [
       "First Name",
       "Last Name",
@@ -16,7 +16,7 @@ const validationCategories = [
   },
   {
     id: "insurance",
-    name: "Insurance Details",
+    name: "Policy Verification",
     checks: [
       "Insurance Type",
       "Coverage Amount",
@@ -37,7 +37,7 @@ const validationCategories = [
   },
   {
     id: "crossReference",
-    name: "Cross-Reference Checks",
+    name: "Claim Consistency Checks",
     checks: [
       "Name Consistency Across Documents",
       "Address Consistency",
@@ -47,7 +47,7 @@ const validationCategories = [
   },
   {
     id: "regulatory",
-    name: "Basic Regulatory Checks",
+    name: "Regulatory & Compliance",
     checks: [
       "Minimum Age Requirement",
       "Coverage Limits Within Range",
