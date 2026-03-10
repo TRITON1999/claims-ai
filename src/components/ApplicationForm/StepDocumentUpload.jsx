@@ -1,8 +1,14 @@
 import { useRef, useState } from "react";
-import { UploadCloud, FileText, X, AlertTriangle, CheckCircle2 } from "lucide-react";
+import {
+  UploadCloud,
+  FileText,
+  X,
+  AlertTriangle,
+  CheckCircle2,
+} from "lucide-react";
 import {
   matchDocumentType,
-  getRequiredDocumentsForType
+  getRequiredDocumentsForType,
 } from "./ApplicationFormPage";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -72,11 +78,15 @@ const StepDocumentUpload = ({
     (uploadedDocuments || []).map((doc) => doc.matchedType)
   );
 
-  const missingRequiredDocs = requiredDocs.filter((req) => !matchedTypes.has(req));
+  const missingRequiredDocs = requiredDocs.filter(
+    (req) => !matchedTypes.has(req)
+  );
 
   return (
     <div>
-      <h3 className="text-lg font-semibold mb-4">Step 3: Document Upload</h3>
+      <h3 className="text-lg font-semibold mb-4">
+        Step 3: Supporting Documents
+      </h3>
 
       <div
         className="border-2 border-dashed border-gray-300 rounded-lg px-6 py-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50"
@@ -134,9 +144,9 @@ const StepDocumentUpload = ({
               );
             })}
           </ul>
-        ) : (
+            ) : (
           <p className="text-sm text-gray-500">
-            Select an insurance type in Step 2 to see required documents.
+            Select a policy type in Step 1 to see required documents.
           </p>
         )}
       </div>

@@ -1,10 +1,10 @@
 import { Check } from "lucide-react";
 
 const steps = [
-  { id: 1, label: "Personal Information" },
-  { id: 2, label: "Insurance Details" },
-  { id: 3, label: "Document Upload" },
-  { id: 4, label: "Review & Submit" }
+  { id: 1, label: "Claimant & Policy Information" },
+  { id: 2, label: "Incident Details" },
+  { id: 3, label: "Supporting Documents" },
+  { id: 4, label: "Review & File Claim" }
 ];
 
 const FormStepper = ({ currentStep, maxCompletedStep, onStepClick }) => {

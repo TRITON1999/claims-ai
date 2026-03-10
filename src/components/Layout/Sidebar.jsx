@@ -12,7 +12,7 @@ import {
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/" },
-  { label: "New Application", icon: FilePlus, path: "/applications/new" },
+  { label: "File New Claim", icon: FilePlus, path: "/claims/new" },
   { label: "Review Queue", icon: ClipboardList, path: "/review-queue" },
   { label: "Audit Log", icon: FileText, path: "/audit-log" },
   { label: "Feedback & Analytics", icon: BarChart3, path: "/feedback" },
@@ -35,9 +35,9 @@ const Sidebar = ({ isOpen, onToggle }) => {
       } bg-white border-r border-gray-200 flex flex-col transition-all duration-300`}
     >
       <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200">
-        {isOpen && <h1 className="text-xl font-bold text-blue-600">UnderwriteAI</h1>}
+        {isOpen && <h1 className="text-xl font-bold text-blue-600">ClaimsAI</h1>}
         {!isOpen && (
-          <h1 className="text-xl font-bold text-blue-600 mx-auto">UA</h1>
+          <h1 className="text-xl font-bold text-blue-600 mx-auto">CA</h1>
         )}
         <button
           onClick={onToggle}

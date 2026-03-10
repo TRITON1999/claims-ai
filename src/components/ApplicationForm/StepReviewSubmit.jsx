@@ -1,7 +1,7 @@
 import { getRequiredDocumentsForType } from "./ApplicationFormPage";
 
 const StepReviewSubmit = ({ formData, onEditStep }) => {
-  const requiredDocs = getRequiredDocumentsForType(formData.insuranceType);
+  const requiredDocs = getRequiredDocumentsForType(formData.policyType);
   const matchedTypes = new Set(
     (formData.uploadedDocuments || []).map((doc) => doc.matchedType)
   );
@@ -9,16 +9,25 @@ const StepReviewSubmit = ({ formData, onEditStep }) => {
     (req) => !matchedTypes.has(req)
   );
 
+  const formatCurrency = (value) => {
+    if (!value) return "";
+    const num = Number(String(value).replace(/,/g, ""));
+    if (Number.isNaN(num)) return "";
+    return `$${num.toLocaleString("en-US")}`;
+  };
+
   return (
     <div>
       <h3 className="text-lg font-semibold mb-4">
-        Step 4: Review &amp; Submit
+        Step 4: Review &amp; File Claim
       </h3>
 
       <div className="space-y-6">
         <section className="border border-gray-200 rounded-md p-4">
           <div className="flex justify-between items-center mb-3">
-            <h4 className="text-md font-semibold">Personal Information</h4>
+            <h4 className="text-md font-semibold">
+              Claimant &amp; Policy Information
+            </h4>
             <button
               type="button"
               onClick={() => onEditStep(1)}
@@ -45,12 +54,15 @@ const StepReviewSubmit = ({ formData, onEditStep }) => {
               value={`${formData.city}, ${formData.state} ${formData.zip}`}
             />
             <Field label="SSN (Last 4)" value="****" />
+            <Field label="Policy Number" value={formData.policyNumber} />
+            <Field label="Policy Type" value={formData.policyType} />
+            <Field label="Policy Start Date" value={formData.policyStartDate} />
           </div>
         </section>
 
         <section className="border border-gray-200 rounded-md p-4">
           <div className="flex justify-between items-center mb-3">
-            <h4 className="text-md font-semibold">Insurance Details</h4>
+            <h4 className="text-md font-semibold">Incident Details</h4>
             <button
               type="button"
               onClick={() => onEditStep(2)}
@@ -60,194 +72,121 @@ const StepReviewSubmit = ({ formData, onEditStep }) => {
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
-            <Field label="Insurance Type" value={formData.insuranceType} />
+            <Field label="Policy Type" value={formData.policyType} />
             <Field
-              label="Coverage Amount"
-              value={
-                formData.coverageAmount
-                  ? `$${Number(
-                      String(formData.coverageAmount).replace(/,/g, "")
-                    ).toLocaleString("en-US")}`
-                  : ""
-              }
+              label="Incident Date"
+              value={formData.incidentDate}
             />
-            <Field label="Policy Start Date" value={formData.policyStartDate} />
+            <Field label="Incident Time" value={formData.incidentTime} />
             <Field
-              label="Payment Frequency"
-              value={formData.paymentFrequency}
+              label="Incident Location"
+              value={formData.incidentLocation}
             />
             <Field
-              label="Previous Insurance"
-              value={formData.previousInsurance}
+              label="Claimed Amount"
+              value={formatCurrency(formData.claimedAmount)}
             />
-            {formData.previousInsurance === "Yes" && (
-              <Field
-                label="Previous Insurer Name"
-                value={formData.previousInsurerName}
-              />
-            )}
+            <Field
+              label="Were Police/Authorities Involved?"
+              value={formData.policeInvolved}
+            />
+            <Field label="Were There Witnesses?" value={formData.witnesses} />
+            <Field
+              label="Has This Been Reported to Any Other Insurer?"
+              value={formData.reportedToOtherInsurer}
+            />
 
-            {formData.insuranceType === "Auto" && (
+            {/* Policy-type specific headline fields */}
+            {formData.policyType === "Auto" && (
               <>
+                <Field
+                  label="Incident Type"
+                  value={formData.incidentType}
+                />
                 <Field label="Vehicle Make" value={formData.vehicleMake} />
                 <Field label="Vehicle Model" value={formData.vehicleModel} />
                 <Field label="Vehicle Year" value={formData.vehicleYear} />
-                <Field label="VIN Number" value={formData.vinNumber} />
+                <Field label="License Plate" value={formData.licensePlate} />
+              </>
+            )}
+
+            {formData.policyType === "Home/Property" && (
+              <>
                 <Field
-                  label="Current Mileage"
-                  value={formData.currentMileage}
+                  label="Incident Type"
+                  value={formData.incidentType}
                 />
                 <Field
-                  label="Driving Record"
-                  value={formData.drivingRecord}
+                  label="Affected Areas"
+                  value={(formData.affectedAreas || []).join(", ")}
+                />
+                <Field
+                  label="Property Habitable?"
+                  value={formData.isHabitable}
                 />
               </>
             )}
 
-            {formData.insuranceType === "Home" && (
+            {formData.policyType === "Health/Medical" && (
               <>
-                <Field label="Property Type" value={formData.propertyType} />
-                <Field label="Year Built" value={formData.yearBuilt} />
                 <Field
-                  label="Square Footage"
-                  value={formData.squareFootage}
+                  label="Claim Type"
+                  value={formData.claimTypeHealth}
                 />
                 <Field
-                  label="Number of Stories"
-                  value={formData.numberOfStories}
+                  label="Healthcare Provider"
+                  value={formData.healthcareProviderName}
                 />
                 <Field
-                  label="Construction Type"
-                  value={formData.constructionType}
-                />
-                <Field
-                  label="Has Security System"
-                  value={formData.hasSecuritySystem}
-                />
-                <Field
-                  label="Has Fire Alarm"
-                  value={formData.hasFireAlarm}
-                />
-                <Field
-                  label="Swimming Pool"
-                  value={formData.hasSwimmingPool}
+                  label="Date of Service"
+                  value={formData.dateOfService}
                 />
               </>
             )}
 
-            {formData.insuranceType === "Life" && (
+            {formData.policyType === "Life" && (
               <>
                 <Field
-                  label="Beneficiary Name"
-                  value={formData.beneficiaryName}
+                  label="Claim Type"
+                  value={formData.claimTypeLife}
                 />
                 <Field
-                  label="Beneficiary Relationship"
-                  value={formData.beneficiaryRelationship}
-                />
-                <Field label="Smoker Status" value={formData.smokerStatus} />
-                <Field
-                  label="Annual Income"
-                  value={
-                    formData.annualIncome
-                      ? `$${Number(
-                          String(formData.annualIncome).replace(/,/g, "")
-                        ).toLocaleString("en-US")}`
-                      : ""
-                  }
+                  label="Claimant Relationship"
+                  value={formData.claimantRelationship}
                 />
                 <Field
-                  label="Existing Medical Conditions"
-                  value={(formData.lifeMedicalConditions || []).join(", ")}
-                />
-                <Field
-                  label="Policy Term (Years)"
-                  value={formData.policyTermYears}
+                  label="Date of Event"
+                  value={formData.dateOfEvent}
                 />
               </>
             )}
 
-            {formData.insuranceType === "Health" && (
+            {formData.policyType === "Commercial" && (
               <>
-                <Field label="Plan Type" value={formData.healthPlanType} />
-                {(formData.healthPlanType === "Family" ||
-                  formData.healthPlanType === "Group") && (
-                  <Field
-                    label="Number of Dependents"
-                    value={formData.numberOfDependents}
-                  />
-                )}
                 <Field
-                  label="Pre-existing Conditions"
-                  value={(formData.healthPreExistingConditions || []).join(
-                    ", "
-                  )}
+                  label="Claim Type"
+                  value={formData.claimTypeCommercial}
                 />
-                <Field
-                  label="Primary Care Physician"
-                  value={formData.primaryCarePhysician}
-                />
-                <Field
-                  label="Preferred Hospital/Network"
-                  value={formData.preferredHospital}
-                />
-                <Field label="Tobacco Use" value={formData.tobaccoUse} />
-              </>
-            )}
-
-            {formData.insuranceType === "Commercial" && (
-              <>
                 <Field label="Business Name" value={formData.businessName} />
-                <Field label="Business Type" value={formData.businessType} />
-                <Field label="Industry" value={formData.industry} />
                 <Field
-                  label="Years in Operation"
-                  value={formData.yearsInOperation}
+                  label="Business Location"
+                  value={formData.businessLocation}
                 />
-                <Field
-                  label="Number of Employees"
-                  value={formData.numberOfEmployees}
-                />
-                <Field
-                  label="Annual Revenue"
-                  value={
-                    formData.annualRevenue
-                      ? `$${Number(
-                          String(formData.annualRevenue).replace(/,/g, "")
-                        ).toLocaleString("en-US")}`
-                      : ""
-                  }
-                />
-                <Field
-                  label="Business Address Same as Personal"
-                  value={
-                    formData.businessAddressSameAsPersonal ? "Yes" : "No"
-                  }
-                />
-                {!formData.businessAddressSameAsPersonal && (
-                  <>
-                    <Field
-                      label="Business Address"
-                      value={`${formData.businessAddress1}${
-                        formData.businessAddress2
-                          ? `, ${formData.businessAddress2}`
-                          : ""
-                      }`}
-                    />
-                    <Field
-                      label="Business City, State, ZIP"
-                      value={`${formData.businessCity}, ${formData.businessState} ${formData.businessZip}`}
-                    />
-                  </>
-                )}
               </>
             )}
+          </div>
+
+          <div className="mt-4">
+            <Field
+              label="Incident Description"
+              value={formData.incidentDescription}
+            />
           </div>
         </section>
 
         <section className="border border-gray-200 rounded-md p-4">
           <div className="flex justify-between items-center mb-3">
-            <h4 className="text-md font-semibold">Uploaded Documents</h4>
+            <h4 className="text-md font-semibold">Supporting Documents</h4>
             <button
               type="button"
               onClick={() => onEditStep(3)}

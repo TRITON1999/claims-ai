@@ -8,14 +8,14 @@ import {
 
 const actions = [
   {
-    label: "New Application",
-    description: "Start a new underwriting submission.",
+    label: "File New Claim",
+    description: "File a new insurance claim.",
     icon: FilePlus,
-    path: "/applications/new",
+    path: "/claims/new",
   },
   {
-    label: "Review Queue (3)",
-    description: "Work on flagged applications.",
+    label: "Claims Review Queue (3)",
+    description: "Work on open and flagged claims.",
     icon: ClipboardList,
     path: "/review-queue",
   },

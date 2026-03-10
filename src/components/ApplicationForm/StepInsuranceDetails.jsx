@@ -1,8 +1,10 @@
-import { calculateAge } from "./ApplicationFormPage";
-
-const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) => {
-  const age = calculateAge(formData.dateOfBirth || "");
-
+const StepInsuranceDetails = ({
+  formData,
+  errors,
+  touched,
+  onChange,
+  onBlur,
+}) => {
   const formatCurrency = (value) => {
     const digits = String(value || "").replace(/[^\d]/g, "");
     if (!digits) return "";
@@ -15,71 +17,359 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
     onChange(field, digits);
   };
 
-  const renderPreviousInsurance = () => (
-    <>
-      <div data-error={touched.previousInsurance && !!errors.previousInsurance}>
-        <label className="block text-sm font-medium text-gray-700">
-          Previous Insurance <span className="text-red-500">*</span>
-        </label>
-        <div className="mt-1 flex gap-4">
-          {["Yes", "No"].map((option) => (
-            <label key={option} className="inline-flex items-center text-sm">
-              <input
-                type="radio"
-                name="previousInsurance"
-                value={option}
-                checked={formData.previousInsurance === option}
-                onChange={(e) => onChange("previousInsurance", e.target.value)}
-                onBlur={() => onBlur("previousInsurance")}
-                className="h-4 w-4 text-blue-600 border-gray-300"
-              />
-              <span className="ml-2 text-gray-700">{option}</span>
-            </label>
-          ))}
-        </div>
-        {touched.previousInsurance && errors.previousInsurance && (
-          <p className="text-red-500 text-sm mt-1">
-            {errors.previousInsurance}
-          </p>
-        )}
-      </div>
+  const incidentDescriptionLength = (formData.incidentDescription || "").length;
 
-      {formData.previousInsurance === "Yes" && (
-        <div
-          data-error={
-            touched.previousInsurerName && !!errors.previousInsurerName
-          }
-        >
+  const renderCommonIncidentFields = () => (
+    <>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div data-error={touched.incidentDate && !!errors.incidentDate}>
           <label className="block text-sm font-medium text-gray-700">
-            Previous Insurer Name <span className="text-red-500">*</span>
+            Incident Date <span className="text-red-500">*</span>
           </label>
           <input
-            type="text"
-            value={formData.previousInsurerName}
-            onChange={(e) => onChange("previousInsurerName", e.target.value)}
-            onBlur={() => onBlur("previousInsurerName")}
+            type="date"
+            value={formData.incidentDate}
+            onChange={(e) => onChange("incidentDate", e.target.value)}
+            onBlur={() => onBlur("incidentDate")}
             className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-              touched.previousInsurerName && errors.previousInsurerName
+              touched.incidentDate && errors.incidentDate
                 ? "border-red-500"
                 : "border-gray-300"
             }`}
           />
-          {touched.previousInsurerName && errors.previousInsurerName && (
+          {touched.incidentDate && errors.incidentDate && (
+            <p className="text-red-500 text-sm mt-1">{errors.incidentDate}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            Incident Time
+          </label>
+          <input
+            type="time"
+            value={formData.incidentTime}
+            onChange={(e) => onChange("incidentTime", e.target.value)}
+            onBlur={() => onBlur("incidentTime")}
+            className="mt-1 block w-full h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <div
+          className="md:col-span-2"
+          data-error={touched.incidentLocation && !!errors.incidentLocation}
+        >
+          <label className="block text-sm font-medium text-gray-700">
+            Incident Location <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={formData.incidentLocation}
+            onChange={(e) => onChange("incidentLocation", e.target.value)}
+            onBlur={() => onBlur("incidentLocation")}
+            placeholder="e.g., 123 Main St, Springfield, IL 62704"
+            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              touched.incidentLocation && errors.incidentLocation
+                ? "border-red-500"
+                : "border-gray-300"
+            }`}
+          />
+          {touched.incidentLocation && errors.incidentLocation && (
             <p className="text-red-500 text-sm mt-1">
-              {errors.previousInsurerName}
+              {errors.incidentLocation}
             </p>
           )}
         </div>
-      )}
+      </div>
+
+      <div
+        className="mt-4"
+        data-error={touched.incidentDescription && !!errors.incidentDescription}
+      >
+        <label className="block text-sm font-medium text-gray-700">
+          Incident Description <span className="text-red-500">*</span>
+        </label>
+        <p className="text-xs text-gray-500 mb-1">
+          Describe what happened in detail.
+        </p>
+        <textarea
+          rows={5}
+          value={formData.incidentDescription}
+          onChange={(e) => onChange("incidentDescription", e.target.value)}
+          onBlur={() => onBlur("incidentDescription")}
+          className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+            touched.incidentDescription && errors.incidentDescription
+              ? "border-red-500"
+              : "border-gray-300"
+          }`}
+        />
+        <div className="flex justify-between mt-1">
+          {touched.incidentDescription && errors.incidentDescription && (
+            <p className="text-red-500 text-sm">
+              {errors.incidentDescription}
+            </p>
+          )}
+          <p className="text-xs text-gray-500 ml-auto">
+            {incidentDescriptionLength} / 2000 characters
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div data-error={touched.claimedAmount && !!errors.claimedAmount}>
+          <label className="block text-sm font-medium text-gray-700">
+            Claimed Amount ($) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={formatCurrency(formData.claimedAmount)}
+            onChange={(e) =>
+              handleCurrencyChange("claimedAmount", e.target.value)
+            }
+            onBlur={() => onBlur("claimedAmount")}
+            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              touched.claimedAmount && errors.claimedAmount
+                ? "border-red-500"
+                : "border-gray-300"
+            }`}
+          />
+          {touched.claimedAmount && errors.claimedAmount && (
+            <p className="text-red-500 text-sm mt-1">{errors.claimedAmount}</p>
+          )}
+        </div>
+
+        <div data-error={touched.policeInvolved && !!errors.policeInvolved}>
+          <label className="block text-sm font-medium text-gray-700">
+            Were Police/Authorities Involved?{" "}
+            <span className="text-red-500">*</span>
+          </label>
+          <div className="mt-1 flex gap-4">
+            {["Yes", "No"].map((option) => (
+              <label
+                key={option}
+                className="inline-flex items-center text-sm"
+              >
+                <input
+                  type="radio"
+                  name="policeInvolved"
+                  value={option}
+                  checked={formData.policeInvolved === option}
+                  onChange={(e) => onChange("policeInvolved", e.target.value)}
+                  onBlur={() => onBlur("policeInvolved")}
+                  className="h-4 w-4 text-blue-600 border-gray-300"
+                />
+                <span className="ml-2 text-gray-700">{option}</span>
+              </label>
+            ))}
+          </div>
+          {touched.policeInvolved && errors.policeInvolved && (
+            <p className="text-red-500 text-sm mt-1">
+              {errors.policeInvolved}
+            </p>
+          )}
+        </div>
+
+        {formData.policeInvolved === "Yes" && (
+          <div data-error={touched.reportNumber && !!errors.reportNumber}>
+            <label className="block text-sm font-medium text-gray-700">
+              Report Number
+            </label>
+            <input
+              type="text"
+              value={formData.reportNumber}
+              onChange={(e) => onChange("reportNumber", e.target.value)}
+              onBlur={() => onBlur("reportNumber")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.reportNumber && errors.reportNumber
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.reportNumber && errors.reportNumber && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.reportNumber}
+              </p>
+            )}
+          </div>
+        )}
+
+        <div data-error={touched.witnesses && !!errors.witnesses}>
+          <label className="block text-sm font-medium text-gray-700">
+            Were There Witnesses? <span className="text-red-500">*</span>
+          </label>
+          <div className="mt-1 flex gap-4">
+            {["Yes", "No"].map((option) => (
+              <label
+                key={option}
+                className="inline-flex items-center text-sm"
+              >
+                <input
+                  type="radio"
+                  name="witnesses"
+                  value={option}
+                  checked={formData.witnesses === option}
+                  onChange={(e) => onChange("witnesses", e.target.value)}
+                  onBlur={() => onBlur("witnesses")}
+                  className="h-4 w-4 text-blue-600 border-gray-300"
+                />
+                <span className="ml-2 text-gray-700">{option}</span>
+              </label>
+            ))}
+          </div>
+          {touched.witnesses && errors.witnesses && (
+            <p className="text-red-500 text-sm mt-1">{errors.witnesses}</p>
+          )}
+        </div>
+
+        {formData.witnesses === "Yes" && (
+          <>
+            <div
+              data-error={
+                touched.numberOfWitnesses && !!errors.numberOfWitnesses
+              }
+            >
+              <label className="block text-sm font-medium text-gray-700">
+                Number of Witnesses <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                value={formData.numberOfWitnesses}
+                onChange={(e) =>
+                  onChange("numberOfWitnesses", e.target.value)
+                }
+                onBlur={() => onBlur("numberOfWitnesses")}
+                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  touched.numberOfWitnesses && errors.numberOfWitnesses
+                    ? "border-red-500"
+                    : "border-gray-300"
+                }`}
+              />
+              {touched.numberOfWitnesses && errors.numberOfWitnesses && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.numberOfWitnesses}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Witness Contact Info
+              </label>
+              <textarea
+                rows={3}
+                value={formData.witnessContactInfo}
+                onChange={(e) =>
+                  onChange("witnessContactInfo", e.target.value)
+                }
+                onBlur={() => onBlur("witnessContactInfo")}
+                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </>
+        )}
+
+        <div
+          data-error={
+            touched.reportedToOtherInsurer && !!errors.reportedToOtherInsurer
+          }
+        >
+          <label className="block text-sm font-medium text-gray-700">
+            Has This Been Reported to Any Other Insurer?{" "}
+            <span className="text-red-500">*</span>
+          </label>
+          <div className="mt-1 flex gap-4">
+            {["Yes", "No"].map((option) => (
+              <label
+                key={option}
+                className="inline-flex items-center text-sm"
+              >
+                <input
+                  type="radio"
+                  name="reportedToOtherInsurer"
+                  value={option}
+                  checked={formData.reportedToOtherInsurer === option}
+                  onChange={(e) =>
+                    onChange("reportedToOtherInsurer", e.target.value)
+                  }
+                  onBlur={() => onBlur("reportedToOtherInsurer")}
+                  className="h-4 w-4 text-blue-600 border-gray-300"
+                />
+                <span className="ml-2 text-gray-700">{option}</span>
+              </label>
+            ))}
+          </div>
+          {touched.reportedToOtherInsurer && errors.reportedToOtherInsurer && (
+            <p className="text-red-500 text-sm mt-1">
+              {errors.reportedToOtherInsurer}
+            </p>
+          )}
+        </div>
+
+        {formData.reportedToOtherInsurer === "Yes" && (
+          <div
+            data-error={touched.otherInsurerName && !!errors.otherInsurerName}
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Other Insurer Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.otherInsurerName}
+              onChange={(e) => onChange("otherInsurerName", e.target.value)}
+              onBlur={() => onBlur("otherInsurerName")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.otherInsurerName && errors.otherInsurerName
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.otherInsurerName && errors.otherInsurerName && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.otherInsurerName}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 
   const renderAutoFields = () => {
-    if (formData.insuranceType !== "Auto") return null;
+    if (formData.policyType !== "Auto") return null;
     return (
       <>
-        <h4 className="text-md font-semibold mt-6 mb-2">Auto Details</h4>
+        <h4 className="text-md font-semibold mt-6 mb-2">Auto Incident Details</h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div data-error={touched.incidentType && !!errors.incidentType}>
+            <label className="block text-sm font-medium text-gray-700">
+              Incident Type <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.incidentType}
+              onChange={(e) => onChange("incidentType", e.target.value)}
+              onBlur={() => onBlur("incidentType")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.incidentType && errors.incidentType
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            >
+              <option value="">Select incident type</option>
+              <option value="Collision">Collision</option>
+              <option value="Theft">Theft</option>
+              <option value="Vandalism">Vandalism</option>
+              <option value="Hit and Run">Hit and Run</option>
+              <option value="Natural Disaster">Natural Disaster</option>
+              <option value="Mechanical Failure">Mechanical Failure</option>
+              <option value="Other">Other</option>
+            </select>
+            {touched.incidentType && errors.incidentType && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.incidentType}
+              </p>
+            )}
+          </div>
+
           <div data-error={touched.vehicleMake && !!errors.vehicleMake}>
             <label className="block text-sm font-medium text-gray-700">
               Vehicle Make <span className="text-red-500">*</span>
@@ -140,329 +430,537 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
             )}
           </div>
 
-          <div data-error={touched.vinNumber && !!errors.vinNumber}>
+          <div data-error={touched.licensePlate && !!errors.licensePlate}>
             <label className="block text-sm font-medium text-gray-700">
-              VIN Number <span className="text-red-500">*</span>
+              License Plate <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              value={formData.vinNumber}
+              value={formData.licensePlate}
               onChange={(e) =>
-                onChange("vinNumber", e.target.value.toUpperCase())
+                onChange("licensePlate", e.target.value.toUpperCase())
               }
-              onBlur={() => onBlur("vinNumber")}
+              onBlur={() => onBlur("licensePlate")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.vinNumber && errors.vinNumber
+                touched.licensePlate && errors.licensePlate
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             />
-            {touched.vinNumber && errors.vinNumber && (
-              <p className="text-red-500 text-sm mt-1">{errors.vinNumber}</p>
-            )}
-          </div>
-
-          <div data-error={touched.currentMileage && !!errors.currentMileage}>
-            <label className="block text-sm font-medium text-gray-700">
-              Current Mileage <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              value={formData.currentMileage}
-              onChange={(e) => onChange("currentMileage", e.target.value)}
-              onBlur={() => onBlur("currentMileage")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.currentMileage && errors.currentMileage
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.currentMileage && errors.currentMileage && (
+            {touched.licensePlate && errors.licensePlate && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.currentMileage}
+                {errors.licensePlate}
               </p>
             )}
           </div>
 
-          <div data-error={touched.drivingRecord && !!errors.drivingRecord}>
+          <div data-error={touched.vehicleDrivable && !!errors.vehicleDrivable}>
             <label className="block text-sm font-medium text-gray-700">
-              Driving Record <span className="text-red-500">*</span>
+              Was Vehicle Drivable After Incident?{" "}
+              <span className="text-red-500">*</span>
             </label>
-            <select
-              value={formData.drivingRecord}
-              onChange={(e) => onChange("drivingRecord", e.target.value)}
-              onBlur={() => onBlur("drivingRecord")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.drivingRecord && errors.drivingRecord
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="vehicleDrivable"
+                    value={option}
+                    checked={formData.vehicleDrivable === option}
+                    onChange={(e) =>
+                      onChange("vehicleDrivable", e.target.value)
+                    }
+                    onBlur={() => onBlur("vehicleDrivable")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.vehicleDrivable && errors.vehicleDrivable && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.vehicleDrivable}
+              </p>
+            )}
+          </div>
+
+          <div
+            data-error={touched.otherPartyInvolved && !!errors.otherPartyInvolved}
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Other Party Involved? <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="otherPartyInvolved"
+                    value={option}
+                    checked={formData.otherPartyInvolved === option}
+                    onChange={(e) =>
+                      onChange("otherPartyInvolved", e.target.value)
+                    }
+                    onBlur={() => onBlur("otherPartyInvolved")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.otherPartyInvolved && errors.otherPartyInvolved && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.otherPartyInvolved}
+              </p>
+            )}
+          </div>
+
+          {formData.otherPartyInvolved === "Yes" && (
+            <>
+              <div
+                data-error={touched.otherPartyName && !!errors.otherPartyName}
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Other Party Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.otherPartyName}
+                  onChange={(e) => onChange("otherPartyName", e.target.value)}
+                  onBlur={() => onBlur("otherPartyName")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.otherPartyName && errors.otherPartyName
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.otherPartyName && errors.otherPartyName && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.otherPartyName}
+                  </p>
+                )}
+              </div>
+
+              <div
+                data-error={
+                  touched.otherPartyInsurance && !!errors.otherPartyInsurance
+                }
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Other Party Insurance <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.otherPartyInsurance}
+                  onChange={(e) =>
+                    onChange("otherPartyInsurance", e.target.value)
+                  }
+                  onBlur={() => onBlur("otherPartyInsurance")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.otherPartyInsurance && errors.otherPartyInsurance
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.otherPartyInsurance && errors.otherPartyInsurance && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.otherPartyInsurance}
+                  </p>
+                )}
+              </div>
+
+              <div
+                data-error={
+                  touched.otherPartyContact && !!errors.otherPartyContact
+                }
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Other Party Contact <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.otherPartyContact}
+                  onChange={(e) =>
+                    onChange("otherPartyContact", e.target.value)
+                  }
+                  onBlur={() => onBlur("otherPartyContact")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.otherPartyContact && errors.otherPartyContact
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.otherPartyContact && errors.otherPartyContact && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.otherPartyContact}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          <div
+            data-error={
+              touched.repairEstimateAvailable && !!errors.repairEstimateAvailable
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Repair Estimate Available?{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="repairEstimateAvailable"
+                    value={option}
+                    checked={formData.repairEstimateAvailable === option}
+                    onChange={(e) =>
+                      onChange("repairEstimateAvailable", e.target.value)
+                    }
+                    onBlur={() => onBlur("repairEstimateAvailable")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.repairEstimateAvailable &&
+              errors.repairEstimateAvailable && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.repairEstimateAvailable}
+                </p>
+              )}
+          </div>
+
+          {formData.repairEstimateAvailable === "Yes" && (
+            <div
+              data-error={
+                touched.estimatedRepairCost && !!errors.estimatedRepairCost
+              }
             >
-              <option value="">Select record</option>
-              <option value="Clean">Clean</option>
-              <option value="1-2 Minor">1-2 Minor</option>
-              <option value="3+ Minor">3+ Minor</option>
-              <option value="Major (DUI)">Major (DUI)</option>
-              <option value="Suspended">Suspended</option>
-            </select>
-            {touched.drivingRecord && errors.drivingRecord && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.drivingRecord}
-              </p>
-            )}
-          </div>
+              <label className="block text-sm font-medium text-gray-700">
+                Estimated Repair Cost ($){" "}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formatCurrency(formData.estimatedRepairCost)}
+                onChange={(e) =>
+                  handleCurrencyChange("estimatedRepairCost", e.target.value)
+                }
+                onBlur={() => onBlur("estimatedRepairCost")}
+                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  touched.estimatedRepairCost && errors.estimatedRepairCost
+                    ? "border-red-500"
+                    : "border-gray-300"
+                }`}
+              />
+              {touched.estimatedRepairCost && errors.estimatedRepairCost && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.estimatedRepairCost}
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </>
     );
   };
 
   const renderHomeFields = () => {
-    if (formData.insuranceType !== "Home") return null;
+    if (formData.policyType !== "Home/Property") return null;
+
+    const affectedAreas = [
+      "Roof",
+      "Foundation",
+      "Interior Walls",
+      "Exterior",
+      "Plumbing",
+      "Electrical",
+      "HVAC",
+      "Personal Belongings",
+      "Landscaping",
+      "Other",
+    ];
+
+    const toggleAffectedArea = (area) => {
+      const current = formData.affectedAreas || [];
+      if (current.includes(area)) {
+        onChange(
+          "affectedAreas",
+          current.filter((a) => a !== area)
+        );
+      } else {
+        onChange("affectedAreas", [...current, area]);
+      }
+    };
+
+    const handlePropertySameAsPersonalChange = (checked) => {
+      if (checked) {
+        onChange("propertyAddressSameAsPersonal", true);
+        onChange("propertyAddress1", formData.address1);
+        onChange("propertyAddress2", formData.address2);
+        onChange("propertyCity", formData.city);
+        onChange("propertyState", formData.state);
+        onChange("propertyZip", formData.zip);
+      } else {
+        onChange("propertyAddressSameAsPersonal", false);
+      }
+    };
+
     return (
       <>
-        <h4 className="text-md font-semibold mt-6 mb-2">Home Details</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div data-error={touched.propertyType && !!errors.propertyType}>
+        <h4 className="text-md font-semibold mt-6 mb-2">
+          Home/Property Incident Details
+        </h4>
+        <div className="space-y-4">
+          <div data-error={touched.incidentType && !!errors.incidentType}>
             <label className="block text-sm font-medium text-gray-700">
-              Property Type <span className="text-red-500">*</span>
+              Incident Type <span className="text-red-500">*</span>
             </label>
             <select
-              value={formData.propertyType}
-              onChange={(e) => onChange("propertyType", e.target.value)}
-              onBlur={() => onBlur("propertyType")}
+              value={formData.incidentType}
+              onChange={(e) => onChange("incidentType", e.target.value)}
+              onBlur={() => onBlur("incidentType")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.propertyType && errors.propertyType
+                touched.incidentType && errors.incidentType
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             >
-              <option value="">Select property type</option>
-              <option value="Single Family">Single Family</option>
-              <option value="Condo">Condo</option>
-              <option value="Townhouse">Townhouse</option>
-              <option value="Multi-Family">Multi-Family</option>
-              <option value="Mobile Home">Mobile Home</option>
+              <option value="">Select incident type</option>
+              <option value="Fire">Fire</option>
+              <option value="Water Damage">Water Damage</option>
+              <option value="Storm/Wind">Storm/Wind</option>
+              <option value="Theft/Burglary">Theft/Burglary</option>
+              <option value="Vandalism">Vandalism</option>
+              <option value="Natural Disaster">Natural Disaster</option>
+              <option value="Structural Damage">Structural Damage</option>
+              <option value="Other">Other</option>
             </select>
-            {touched.propertyType && errors.propertyType && (
+            {touched.incidentType && errors.incidentType && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.propertyType}
+                {errors.incidentType}
               </p>
             )}
           </div>
 
-          <div data-error={touched.yearBuilt && !!errors.yearBuilt}>
-            <label className="block text-sm font-medium text-gray-700">
-              Year Built <span className="text-red-500">*</span>
+          <div>
+            <label className="inline-flex items-center text-sm">
+              <input
+                type="checkbox"
+                checked={formData.propertyAddressSameAsPersonal}
+                onChange={(e) =>
+                  handlePropertySameAsPersonalChange(e.target.checked)
+                }
+                className="h-4 w-4 text-blue-600 border-gray-300 rounded"
+              />
             </label>
-            <input
-              type="number"
-              value={formData.yearBuilt}
-              onChange={(e) => onChange("yearBuilt", e.target.value)}
-              onBlur={() => onBlur("yearBuilt")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.yearBuilt && errors.yearBuilt
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.yearBuilt && errors.yearBuilt && (
-              <p className="text-red-500 text-sm mt-1">{errors.yearBuilt}</p>
-            )}
+            <span className="ml-2 text-gray-700 text-sm">
+              Property Address Same as Personal
+            </span>
           </div>
 
-          <div data-error={touched.squareFootage && !!errors.squareFootage}>
-            <label className="block text-sm font-medium text-gray-700">
-              Square Footage <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              value={formData.squareFootage}
-              onChange={(e) => onChange("squareFootage", e.target.value)}
-              onBlur={() => onBlur("squareFootage")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.squareFootage && errors.squareFootage
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.squareFootage && errors.squareFootage && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.squareFootage}
-              </p>
-            )}
-          </div>
-
-          <div data-error={touched.numberOfStories && !!errors.numberOfStories}>
-            <label className="block text-sm font-medium text-gray-700">
-              Number of Stories <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.numberOfStories}
-              onChange={(e) => onChange("numberOfStories", e.target.value)}
-              onBlur={() => onBlur("numberOfStories")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.numberOfStories && errors.numberOfStories
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            >
-              <option value="">Select</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4+">4+</option>
-            </select>
-            {touched.numberOfStories && errors.numberOfStories && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.numberOfStories}
-              </p>
-            )}
-          </div>
-
-          <div
-            data-error={touched.constructionType && !!errors.constructionType}
-          >
-            <label className="block text-sm font-medium text-gray-700">
-              Construction Type <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.constructionType}
-              onChange={(e) => onChange("constructionType", e.target.value)}
-              onBlur={() => onBlur("constructionType")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.constructionType && errors.constructionType
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            >
-              <option value="">Select</option>
-              <option value="Wood Frame">Wood Frame</option>
-              <option value="Masonry">Masonry</option>
-              <option value="Steel Frame">Steel Frame</option>
-              <option value="Concrete">Concrete</option>
-              <option value="Mixed">Mixed</option>
-            </select>
-            {touched.constructionType && errors.constructionType && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.constructionType}
-              </p>
-            )}
-          </div>
-
-          {["hasSecuritySystem", "hasFireAlarm", "hasSwimmingPool"].map(
-            (field) => (
+          {!formData.propertyAddressSameAsPersonal && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div
-                key={field}
-                data-error={touched[field] && !!errors[field]}
+                data-error={
+                  touched.propertyAddress1 && !!errors.propertyAddress1
+                }
               >
                 <label className="block text-sm font-medium text-gray-700">
-                  {field === "hasSecuritySystem" && "Has Security System"}
-                  {field === "hasFireAlarm" && "Has Fire Alarm"}
-                  {field === "hasSwimmingPool" && "Swimming Pool"}
+                  Property Address Line 1{" "}
                   <span className="text-red-500">*</span>
                 </label>
-                <div className="mt-1 flex gap-4">
-                  {["Yes", "No"].map((option) => (
-                    <label
-                      key={option}
-                      className="inline-flex items-center text-sm"
-                    >
-                      <input
-                        type="radio"
-                        name={field}
-                        value={option}
-                        checked={formData[field] === option}
-                        onChange={(e) => onChange(field, e.target.value)}
-                        onBlur={() => onBlur(field)}
-                        className="h-4 w-4 text-blue-600 border-gray-300"
-                      />
-                      <span className="ml-2 text-gray-700">{option}</span>
-                    </label>
-                  ))}
-                </div>
-                {touched[field] && errors[field] && (
-                  <p className="text-red-500 text-sm mt-1">{errors[field]}</p>
+                <input
+                  type="text"
+                  value={formData.propertyAddress1}
+                  onChange={(e) =>
+                    onChange("propertyAddress1", e.target.value)
+                  }
+                  onBlur={() => onBlur("propertyAddress1")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.propertyAddress1 && errors.propertyAddress1
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.propertyAddress1 && errors.propertyAddress1 && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.propertyAddress1}
+                  </p>
                 )}
               </div>
-            )
-          )}
-        </div>
-      </>
-    );
-  };
 
-  const renderLifeFields = () => {
-    if (formData.insuranceType !== "Life") return null;
-    return (
-      <>
-        {age != null && age > 65 && (
-          <div className="mb-4 rounded-md bg-yellow-50 border border-yellow-300 px-4 py-3 text-sm text-yellow-800">
-            Applicant is over 65 years old. This application will require
-            additional medical review.
-          </div>
-        )}
-        <h4 className="text-md font-semibold mb-2">Life Insurance Details</h4>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div data-error={touched.beneficiaryName && !!errors.beneficiaryName}>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">
+                  Property Address Line 2
+                </label>
+                <input
+                  type="text"
+                  value={formData.propertyAddress2}
+                  onChange={(e) =>
+                    onChange("propertyAddress2", e.target.value)
+                  }
+                  onBlur={() => onBlur("propertyAddress2")}
+                  className="mt-1 block w-full h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div
+                data-error={touched.propertyCity && !!errors.propertyCity}
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Property City <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.propertyCity}
+                  onChange={(e) => onChange("propertyCity", e.target.value)}
+                  onBlur={() => onBlur("propertyCity")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.propertyCity && errors.propertyCity
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.propertyCity && errors.propertyCity && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.propertyCity}
+                  </p>
+                )}
+              </div>
+
+              <div
+                data-error={touched.propertyState && !!errors.propertyState}
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Property State <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.propertyState}
+                  onChange={(e) => onChange("propertyState", e.target.value)}
+                  onBlur={() => onBlur("propertyState")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.propertyState && errors.propertyState
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.propertyState && errors.propertyState && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.propertyState}
+                  </p>
+                )}
+              </div>
+
+              <div
+                data-error={touched.propertyZip && !!errors.propertyZip}
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Property ZIP Code <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.propertyZip}
+                  onChange={(e) =>
+                    onChange(
+                      "propertyZip",
+                      e.target.value.replace(/\D/g, "").slice(0, 5)
+                    )
+                  }
+                  onBlur={() => onBlur("propertyZip")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.propertyZip && errors.propertyZip
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.propertyZip && errors.propertyZip && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.propertyZip}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div
+            data-error={touched.affectedAreas && !!errors.affectedAreas}
+          >
             <label className="block text-sm font-medium text-gray-700">
-              Beneficiary Name <span className="text-red-500">*</span>
+              Affected Area(s) <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
-              value={formData.beneficiaryName}
-              onChange={(e) => onChange("beneficiaryName", e.target.value)}
-              onBlur={() => onBlur("beneficiaryName")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.beneficiaryName && errors.beneficiaryName
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.beneficiaryName && errors.beneficiaryName && (
+            <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+              {affectedAreas.map((area) => (
+                <label key={area} className="inline-flex items-center">
+                  <input
+                    type="checkbox"
+                    checked={(formData.affectedAreas || []).includes(area)}
+                    onChange={() => toggleAffectedArea(area)}
+                    className="h-4 w-4 text-blue-600 border-gray-300 rounded"
+                  />
+                  <span className="ml-2 text-gray-700">{area}</span>
+                </label>
+              ))}
+            </div>
+            {touched.affectedAreas && errors.affectedAreas && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.beneficiaryName}
+                {errors.affectedAreas}
+              </p>
+            )}
+          </div>
+
+          <div data-error={touched.isHabitable && !!errors.isHabitable}>
+            <label className="block text-sm font-medium text-gray-700">
+              Is Property Currently Habitable?{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="isHabitable"
+                    value={option}
+                    checked={formData.isHabitable === option}
+                    onChange={(e) => onChange("isHabitable", e.target.value)}
+                    onBlur={() => onBlur("isHabitable")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.isHabitable && errors.isHabitable && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.isHabitable}
               </p>
             )}
           </div>
 
           <div
             data-error={
-              touched.beneficiaryRelationship && !!errors.beneficiaryRelationship
+              touched.emergencyRepairsDone && !!errors.emergencyRepairsDone
             }
           >
             <label className="block text-sm font-medium text-gray-700">
-              Beneficiary Relationship <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.beneficiaryRelationship}
-              onChange={(e) =>
-                onChange("beneficiaryRelationship", e.target.value)
-              }
-              onBlur={() => onBlur("beneficiaryRelationship")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.beneficiaryRelationship && errors.beneficiaryRelationship
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            >
-              <option value="">Select</option>
-              <option value="Spouse">Spouse</option>
-              <option value="Child">Child</option>
-              <option value="Parent">Parent</option>
-              <option value="Sibling">Sibling</option>
-              <option value="Other">Other</option>
-            </select>
-            {touched.beneficiaryRelationship &&
-              errors.beneficiaryRelationship && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.beneficiaryRelationship}
-                </p>
-              )}
-          </div>
-
-          <div data-error={touched.smokerStatus && !!errors.smokerStatus}>
-            <label className="block text-sm font-medium text-gray-700">
-              Smoker Status <span className="text-red-500">*</span>
+              Emergency Repairs Done? <span className="text-red-500">*</span>
             </label>
             <div className="mt-1 flex gap-4">
               {["Yes", "No"].map((option) => (
@@ -472,94 +970,300 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
                 >
                   <input
                     type="radio"
-                    name="smokerStatus"
+                    name="emergencyRepairsDone"
                     value={option}
-                    checked={formData.smokerStatus === option}
-                    onChange={(e) => onChange("smokerStatus", e.target.value)}
-                    onBlur={() => onBlur("smokerStatus")}
+                    checked={formData.emergencyRepairsDone === option}
+                    onChange={(e) =>
+                      onChange("emergencyRepairsDone", e.target.value)
+                    }
+                    onBlur={() => onBlur("emergencyRepairsDone")}
                     className="h-4 w-4 text-blue-600 border-gray-300"
                   />
                   <span className="ml-2 text-gray-700">{option}</span>
                 </label>
               ))}
             </div>
-            {touched.smokerStatus && errors.smokerStatus && (
+            {touched.emergencyRepairsDone && errors.emergencyRepairsDone && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.smokerStatus}
+                {errors.emergencyRepairsDone}
               </p>
             )}
           </div>
 
-          <div data-error={touched.annualIncome && !!errors.annualIncome}>
+          {formData.emergencyRepairsDone === "Yes" && (
+            <div
+              data-error={
+                touched.emergencyRepairCost && !!errors.emergencyRepairCost
+              }
+            >
+              <label className="block text-sm font-medium text-gray-700">
+                Emergency Repair Cost ($){" "}
+                <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formatCurrency(formData.emergencyRepairCost)}
+                onChange={(e) =>
+                  handleCurrencyChange("emergencyRepairCost", e.target.value)
+                }
+                onBlur={() => onBlur("emergencyRepairCost")}
+                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  touched.emergencyRepairCost && errors.emergencyRepairCost
+                    ? "border-red-500"
+                    : "border-gray-300"
+                }`}
+              />
+              {touched.emergencyRepairCost && errors.emergencyRepairCost && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.emergencyRepairCost}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </>
+    );
+  };
+
+  const renderHealthFields = () => {
+    if (formData.policyType !== "Health/Medical") return null;
+    return (
+      <>
+        <h4 className="text-md font-semibold mt-6 mb-2">
+          Health/Medical Claim Details
+        </h4>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div data-error={touched.claimTypeHealth && !!errors.claimTypeHealth}>
             <label className="block text-sm font-medium text-gray-700">
-              Annual Income ($) <span className="text-red-500">*</span>
+              Claim Type <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.claimTypeHealth}
+              onChange={(e) => onChange("claimTypeHealth", e.target.value)}
+              onBlur={() => onBlur("claimTypeHealth")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.claimTypeHealth && errors.claimTypeHealth
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            >
+              <option value="">Select claim type</option>
+              <option value="Hospitalization">Hospitalization</option>
+              <option value="Surgery">Surgery</option>
+              <option value="Emergency Room">Emergency Room</option>
+              <option value="Outpatient Treatment">Outpatient Treatment</option>
+              <option value="Prescription">Prescription</option>
+              <option value="Specialist Visit">Specialist Visit</option>
+              <option value="Diagnostic Tests">Diagnostic Tests</option>
+              <option value="Rehabilitation">Rehabilitation</option>
+              <option value="Other">Other</option>
+            </select>
+            {touched.claimTypeHealth && errors.claimTypeHealth && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.claimTypeHealth}
+              </p>
+            )}
+          </div>
+
+          <div
+            data-error={
+              touched.healthcareProviderName && !!errors.healthcareProviderName
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Healthcare Provider Name <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              value={formatCurrency(formData.annualIncome)}
-              onChange={(e) => handleCurrencyChange("annualIncome", e.target.value)}
-              onBlur={() => onBlur("annualIncome")}
+              value={formData.healthcareProviderName}
+              onChange={(e) =>
+                onChange("healthcareProviderName", e.target.value)
+              }
+              onBlur={() => onBlur("healthcareProviderName")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.annualIncome && errors.annualIncome
+                touched.healthcareProviderName && errors.healthcareProviderName
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             />
-            {touched.annualIncome && errors.annualIncome && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.annualIncome}
-              </p>
-            )}
+            {touched.healthcareProviderName &&
+              errors.healthcareProviderName && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.healthcareProviderName}
+                </p>
+              )}
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700">
-              Existing Medical Conditions
+              Healthcare Provider Address
             </label>
-            <select
-              multiple
-              value={formData.lifeMedicalConditions || []}
-              onChange={(e) => {
-                const selected = Array.from(
-                  e.target.selectedOptions
-                ).map((opt) => opt.value);
-                onChange("lifeMedicalConditions", selected);
-              }}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="Diabetes">Diabetes</option>
-              <option value="Heart Disease">Heart Disease</option>
-              <option value="Cancer">Cancer</option>
-              <option value="Hypertension">Hypertension</option>
-              <option value="Respiratory">Respiratory</option>
-              <option value="None">None</option>
-            </select>
-          </div>
-
-          <div data-error={touched.policyTermYears && !!errors.policyTermYears}>
-            <label className="block text-sm font-medium text-gray-700">
-              Policy Term (Years) <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.policyTermYears}
-              onChange={(e) => onChange("policyTermYears", e.target.value)}
-              onBlur={() => onBlur("policyTermYears")}
+            <input
+              type="text"
+              value={formData.healthcareProviderAddress}
+              onChange={(e) =>
+                onChange("healthcareProviderAddress", e.target.value)
+              }
+              onBlur={() => onBlur("healthcareProviderAddress")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.policyTermYears && errors.policyTermYears
+                touched.healthcareProviderAddress &&
+                errors.healthcareProviderAddress
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
-            >
-              <option value="">Select term</option>
-              <option value="10">10</option>
-              <option value="15">15</option>
-              <option value="20">20</option>
-              <option value="25">25</option>
-              <option value="30">30</option>
-            </select>
-            {touched.policyTermYears && errors.policyTermYears && (
+            />
+            {touched.healthcareProviderAddress &&
+              errors.healthcareProviderAddress && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.healthcareProviderAddress}
+                </p>
+              )}
+          </div>
+
+          <div data-error={touched.dateOfService && !!errors.dateOfService}>
+            <label className="block text-sm font-medium text-gray-700">
+              Date of Service <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              value={formData.dateOfService}
+              onChange={(e) => onChange("dateOfService", e.target.value)}
+              onBlur={() => onBlur("dateOfService")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.dateOfService && errors.dateOfService
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.dateOfService && errors.dateOfService && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.policyTermYears}
+                {errors.dateOfService}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div data-error={touched.diagnosis && !!errors.diagnosis}>
+            <label className="block text-sm font-medium text-gray-700">
+              Diagnosis/Condition <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              rows={3}
+              value={formData.diagnosis}
+              onChange={(e) => onChange("diagnosis", e.target.value)}
+              onBlur={() => onBlur("diagnosis")}
+              className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.diagnosis && errors.diagnosis
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.diagnosis && errors.diagnosis && (
+              <p className="text-red-500 text-sm mt-1">{errors.diagnosis}</p>
+            )}
+          </div>
+
+          <div
+            data-error={
+              touched.treatmentDescription && !!errors.treatmentDescription
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Treatment Description <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              rows={3}
+              value={formData.treatmentDescription}
+              onChange={(e) =>
+                onChange("treatmentDescription", e.target.value)
+              }
+              onBlur={() => onBlur("treatmentDescription")}
+              className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.treatmentDescription && errors.treatmentDescription
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.treatmentDescription && errors.treatmentDescription && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.treatmentDescription}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            data-error={
+              touched.preExistingCondition && !!errors.preExistingCondition
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Is This Related to a Pre-existing Condition?{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="preExistingCondition"
+                    value={option}
+                    checked={formData.preExistingCondition === option}
+                    onChange={(e) =>
+                      onChange("preExistingCondition", e.target.value)
+                    }
+                    onBlur={() => onBlur("preExistingCondition")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.preExistingCondition && errors.preExistingCondition && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.preExistingCondition}
+              </p>
+            )}
+          </div>
+
+          <div
+            data-error={
+              touched.referralFromPrimary && !!errors.referralFromPrimary
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Referral From Primary Physician?{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="referralFromPrimary"
+                    value={option}
+                    checked={formData.referralFromPrimary === option}
+                    onChange={(e) =>
+                      onChange("referralFromPrimary", e.target.value)
+                    }
+                    onBlur={() => onBlur("referralFromPrimary")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.referralFromPrimary && errors.referralFromPrimary && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.referralFromPrimary}
               </p>
             )}
           </div>
@@ -568,164 +1272,182 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
     );
   };
 
-  const renderHealthFields = () => {
-    if (formData.insuranceType !== "Health") return null;
+  const renderLifeFields = () => {
+    if (formData.policyType !== "Life") return null;
     return (
       <>
-        <h4 className="text-md font-semibold mb-2">Health Insurance Details</h4>
+        <h4 className="text-md font-semibold mt-6 mb-2">
+          Life Claim Details
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div data-error={touched.healthPlanType && !!errors.healthPlanType}>
+          <div data-error={touched.claimTypeLife && !!errors.claimTypeLife}>
             <label className="block text-sm font-medium text-gray-700">
-              Plan Type <span className="text-red-500">*</span>
+              Claim Type <span className="text-red-500">*</span>
             </label>
             <select
-              value={formData.healthPlanType}
-              onChange={(e) => onChange("healthPlanType", e.target.value)}
-              onBlur={() => onBlur("healthPlanType")}
+              value={formData.claimTypeLife}
+              onChange={(e) => onChange("claimTypeLife", e.target.value)}
+              onBlur={() => onBlur("claimTypeLife")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.healthPlanType && errors.healthPlanType
+                touched.claimTypeLife && errors.claimTypeLife
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             >
-              <option value="">Select</option>
-              <option value="Individual">Individual</option>
-              <option value="Family">Family</option>
-              <option value="Group">Group</option>
+              <option value="">Select claim type</option>
+              <option value="Death Benefit">Death Benefit</option>
+              <option value="Terminal Illness">Terminal Illness</option>
+              <option value="Accidental Death">Accidental Death</option>
+              <option value="Dismemberment">Dismemberment</option>
             </select>
-            {touched.healthPlanType && errors.healthPlanType && (
+            {touched.claimTypeLife && errors.claimTypeLife && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.healthPlanType}
+                {errors.claimTypeLife}
               </p>
             )}
           </div>
 
-          {(formData.healthPlanType === "Family" ||
-            formData.healthPlanType === "Group") && (
+          <div
+            data-error={
+              touched.claimantRelationship && !!errors.claimantRelationship
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Claimant Relationship to Insured{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.claimantRelationship}
+              onChange={(e) =>
+                onChange("claimantRelationship", e.target.value)
+              }
+              onBlur={() => onBlur("claimantRelationship")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.claimantRelationship && errors.claimantRelationship
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            >
+              <option value="">Select relationship</option>
+              <option value="Self">Self</option>
+              <option value="Spouse">Spouse</option>
+              <option value="Child">Child</option>
+              <option value="Parent">Parent</option>
+              <option value="Beneficiary">Beneficiary</option>
+              <option value="Other">Other</option>
+            </select>
+            {touched.claimantRelationship && errors.claimantRelationship && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.claimantRelationship}
+              </p>
+            )}
+          </div>
+
+          {formData.claimantRelationship !== "Self" && (
             <div
               data-error={
-                touched.numberOfDependents && !!errors.numberOfDependents
+                touched.insuredPersonName && !!errors.insuredPersonName
               }
             >
               <label className="block text-sm font-medium text-gray-700">
-                Number of Dependents <span className="text-red-500">*</span>
+                Insured Person&apos;s Name{" "}
+                <span className="text-red-500">*</span>
               </label>
               <input
-                type="number"
-                value={formData.numberOfDependents}
-                onChange={(e) => onChange("numberOfDependents", e.target.value)}
-                onBlur={() => onBlur("numberOfDependents")}
+                type="text"
+                value={formData.insuredPersonName}
+                onChange={(e) =>
+                  onChange("insuredPersonName", e.target.value)
+                }
+                onBlur={() => onBlur("insuredPersonName")}
                 className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  touched.numberOfDependents && errors.numberOfDependents
+                  touched.insuredPersonName && errors.insuredPersonName
                     ? "border-red-500"
                     : "border-gray-300"
                 }`}
               />
-              {touched.numberOfDependents && errors.numberOfDependents && (
+              {touched.insuredPersonName && errors.insuredPersonName && (
                 <p className="text-red-500 text-sm mt-1">
-                  {errors.numberOfDependents}
+                  {errors.insuredPersonName}
                 </p>
               )}
             </div>
           )}
 
-          <div>
+          <div data-error={touched.dateOfEvent && !!errors.dateOfEvent}>
             <label className="block text-sm font-medium text-gray-700">
-              Pre-existing Conditions
-            </label>
-            <select
-              multiple
-              value={formData.healthPreExistingConditions || []}
-              onChange={(e) => {
-                const selected = Array.from(
-                  e.target.selectedOptions
-                ).map((opt) => opt.value);
-                onChange("healthPreExistingConditions", selected);
-              }}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="Diabetes">Diabetes</option>
-              <option value="Heart Disease">Heart Disease</option>
-              <option value="Cancer">Cancer</option>
-              <option value="Hypertension">Hypertension</option>
-              <option value="Respiratory">Respiratory</option>
-              <option value="None">None</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Primary Care Physician
+              Date of Event <span className="text-red-500">*</span>
             </label>
             <input
-              type="text"
-              value={formData.primaryCarePhysician}
-              onChange={(e) =>
-                onChange("primaryCarePhysician", e.target.value)
-              }
-              onBlur={() => onBlur("primaryCarePhysician")}
+              type="date"
+              value={formData.dateOfEvent}
+              onChange={(e) => onChange("dateOfEvent", e.target.value)}
+              onBlur={() => onBlur("dateOfEvent")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.primaryCarePhysician && errors.primaryCarePhysician
+                touched.dateOfEvent && errors.dateOfEvent
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             />
-            {touched.primaryCarePhysician &&
-              errors.primaryCarePhysician && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.primaryCarePhysician}
-                </p>
-              )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Preferred Hospital/Network
-            </label>
-            <input
-              type="text"
-              value={formData.preferredHospital}
-              onChange={(e) => onChange("preferredHospital", e.target.value)}
-              onBlur={() => onBlur("preferredHospital")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.preferredHospital && errors.preferredHospital
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.preferredHospital && errors.preferredHospital && (
+            {touched.dateOfEvent && errors.dateOfEvent && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.preferredHospital}
+                {errors.dateOfEvent}
               </p>
             )}
           </div>
+        </div>
 
-          <div data-error={touched.tobaccoUse && !!errors.tobaccoUse}>
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div data-error={touched.cause && !!errors.cause}>
             <label className="block text-sm font-medium text-gray-700">
-              Tobacco Use <span className="text-red-500">*</span>
+              Cause <span className="text-red-500">*</span>
             </label>
-            <div className="mt-1 flex gap-4">
-              {["Yes", "No"].map((option) => (
-                <label
-                  key={option}
-                  className="inline-flex items-center text-sm"
-                >
-                  <input
-                    type="radio"
-                    name="tobaccoUse"
-                    value={option}
-                    checked={formData.tobaccoUse === option}
-                    onChange={(e) => onChange("tobaccoUse", e.target.value)}
-                    onBlur={() => onBlur("tobaccoUse")}
-                    className="h-4 w-4 text-blue-600 border-gray-300"
-                  />
-                  <span className="ml-2 text-gray-700">{option}</span>
-                </label>
-              ))}
-            </div>
-            {touched.tobaccoUse && errors.tobaccoUse && (
-              <p className="text-red-500 text-sm mt-1">{errors.tobaccoUse}</p>
+            <textarea
+              rows={3}
+              value={formData.cause}
+              onChange={(e) => onChange("cause", e.target.value)}
+              onBlur={() => onBlur("cause")}
+              className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.cause && errors.cause
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.cause && errors.cause && (
+              <p className="text-red-500 text-sm mt-1">{errors.cause}</p>
             )}
+          </div>
+
+          <div
+            data-error={
+              touched.attendingPhysicianName &&
+              !!errors.attendingPhysicianName
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Attending Physician Name{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              value={formData.attendingPhysicianName}
+              onChange={(e) =>
+                onChange("attendingPhysicianName", e.target.value)
+              }
+              onBlur={() => onBlur("attendingPhysicianName")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.attendingPhysicianName &&
+                errors.attendingPhysicianName
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            />
+            {touched.attendingPhysicianName &&
+              errors.attendingPhysicianName && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.attendingPhysicianName}
+                </p>
+              )}
           </div>
         </div>
       </>
@@ -733,25 +1455,53 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
   };
 
   const renderCommercialFields = () => {
-    if (formData.insuranceType !== "Commercial") return null;
-
-    const handleBusinessSameAsPersonalChange = (checked) => {
-      if (checked) {
-        onChange("businessAddressSameAsPersonal", true);
-        onChange("businessAddress1", formData.address1);
-        onChange("businessAddress2", formData.address2);
-        onChange("businessCity", formData.city);
-        onChange("businessState", formData.state);
-        onChange("businessZip", formData.zip);
-      } else {
-        onChange("businessAddressSameAsPersonal", false);
-      }
-    };
-
+    if (formData.policyType !== "Commercial") return null;
     return (
       <>
-        <h4 className="text-md font-semibold mb-2">Commercial Details</h4>
+        <h4 className="text-md font-semibold mt-6 mb-2">
+          Commercial Claim Details
+        </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            data-error={
+              touched.claimTypeCommercial && !!errors.claimTypeCommercial
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Claim Type <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={formData.claimTypeCommercial}
+              onChange={(e) =>
+                onChange("claimTypeCommercial", e.target.value)
+              }
+              onBlur={() => onBlur("claimTypeCommercial")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.claimTypeCommercial && errors.claimTypeCommercial
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
+            >
+              <option value="">Select claim type</option>
+              <option value="Property Damage">Property Damage</option>
+              <option value="Liability">Liability</option>
+              <option value="Business Interruption">
+                Business Interruption
+              </option>
+              <option value="Workers Compensation">Workers Compensation</option>
+              <option value="Professional Liability">
+                Professional Liability
+              </option>
+              <option value="Product Liability">Product Liability</option>
+              <option value="Other">Other</option>
+            </select>
+            {touched.claimTypeCommercial && errors.claimTypeCommercial && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.claimTypeCommercial}
+              </p>
+            )}
+          </div>
+
           <div data-error={touched.businessName && !!errors.businessName}>
             <label className="block text-sm font-medium text-gray-700">
               Business Name <span className="text-red-500">*</span>
@@ -774,271 +1524,231 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
             )}
           </div>
 
-          <div data-error={touched.businessType && !!errors.businessType}>
-            <label className="block text-sm font-medium text-gray-700">
-              Business Type <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.businessType}
-              onChange={(e) => onChange("businessType", e.target.value)}
-              onBlur={() => onBlur("businessType")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.businessType && errors.businessType
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            >
-              <option value="">Select</option>
-              <option value="Sole Proprietorship">Sole Proprietorship</option>
-              <option value="Partnership">Partnership</option>
-              <option value="LLC">LLC</option>
-              <option value="Corporation">Corporation</option>
-              <option value="Non-Profit">Non-Profit</option>
-            </select>
-            {touched.businessType && errors.businessType && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.businessType}
-              </p>
-            )}
-          </div>
-
-          <div data-error={touched.industry && !!errors.industry}>
-            <label className="block text-sm font-medium text-gray-700">
-              Industry <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={formData.industry}
-              onChange={(e) => onChange("industry", e.target.value)}
-              onBlur={() => onBlur("industry")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.industry && errors.industry
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            >
-              <option value="">Select</option>
-              <option value="Technology">Technology</option>
-              <option value="Healthcare">Healthcare</option>
-              <option value="Manufacturing">Manufacturing</option>
-              <option value="Retail">Retail</option>
-              <option value="Finance">Finance</option>
-              <option value="Other">Other</option>
-            </select>
-            {touched.industry && errors.industry && (
-              <p className="text-red-500 text-sm mt-1">{errors.industry}</p>
-            )}
-          </div>
-
           <div
-            data-error={touched.yearsInOperation && !!errors.yearsInOperation}
+            data-error={
+              touched.businessLocation && !!errors.businessLocation
+            }
           >
             <label className="block text-sm font-medium text-gray-700">
-              Years in Operation <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              value={formData.yearsInOperation}
-              onChange={(e) => onChange("yearsInOperation", e.target.value)}
-              onBlur={() => onBlur("yearsInOperation")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.yearsInOperation && errors.yearsInOperation
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.yearsInOperation && errors.yearsInOperation && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.yearsInOperation}
-              </p>
-            )}
-          </div>
-
-          <div
-            data-error={touched.numberOfEmployees && !!errors.numberOfEmployees}
-          >
-            <label className="block text-sm font-medium text-gray-700">
-              Number of Employees <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              value={formData.numberOfEmployees}
-              onChange={(e) => onChange("numberOfEmployees", e.target.value)}
-              onBlur={() => onBlur("numberOfEmployees")}
-              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.numberOfEmployees && errors.numberOfEmployees
-                  ? "border-red-500"
-                  : "border-gray-300"
-              }`}
-            />
-            {touched.numberOfEmployees && errors.numberOfEmployees && (
-              <p className="text-red-500 text-sm mt-1">
-                {errors.numberOfEmployees}
-              </p>
-            )}
-          </div>
-
-          <div data-error={touched.annualRevenue && !!errors.annualRevenue}>
-            <label className="block text-sm font-medium text-gray-700">
-              Annual Revenue ($) <span className="text-red-500">*</span>
+              Business Location <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
-              value={formatCurrency(formData.annualRevenue)}
-              onChange={(e) =>
-                handleCurrencyChange("annualRevenue", e.target.value)
-              }
-              onBlur={() => onBlur("annualRevenue")}
+              value={formData.businessLocation}
+              onChange={(e) => onChange("businessLocation", e.target.value)}
+              onBlur={() => onBlur("businessLocation")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                touched.annualRevenue && errors.annualRevenue
+                touched.businessLocation && errors.businessLocation
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
             />
-            {touched.annualRevenue && errors.annualRevenue && (
+            {touched.businessLocation && errors.businessLocation && (
               <p className="text-red-500 text-sm mt-1">
-                {errors.annualRevenue}
+                {errors.businessLocation}
               </p>
             )}
           </div>
-        </div>
 
-        <div className="mt-4">
-          <label className="inline-flex items-center text-sm">
+          <div
+            data-error={
+              touched.numberOfPeopleAffected &&
+              !!errors.numberOfPeopleAffected
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Number of People Affected
+            </label>
             <input
-              type="checkbox"
-              checked={formData.businessAddressSameAsPersonal}
+              type="number"
+              value={formData.numberOfPeopleAffected}
               onChange={(e) =>
-                handleBusinessSameAsPersonalChange(e.target.checked)
+                onChange("numberOfPeopleAffected", e.target.value)
               }
-              className="h-4 w-4 text-blue-600 border-gray-300 rounded"
+              onBlur={() => onBlur("numberOfPeopleAffected")}
+              className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                touched.numberOfPeopleAffected &&
+                errors.numberOfPeopleAffected
+                  ? "border-red-500"
+                  : "border-gray-300"
+              }`}
             />
-            <span className="ml-2 text-gray-700">
-              Business Address Same as Personal
-            </span>
-          </label>
-        </div>
+            {touched.numberOfPeopleAffected &&
+              errors.numberOfPeopleAffected && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.numberOfPeopleAffected}
+                </p>
+              )}
+          </div>
 
-        {!formData.businessAddressSameAsPersonal && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+          <div
+            data-error={
+              touched.businessOperationsImpacted &&
+              !!errors.businessOperationsImpacted
+            }
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Business Operations Impacted?{" "}
+              <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="businessOperationsImpacted"
+                    value={option}
+                    checked={formData.businessOperationsImpacted === option}
+                    onChange={(e) =>
+                      onChange("businessOperationsImpacted", e.target.value)
+                    }
+                    onBlur={() => onBlur("businessOperationsImpacted")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.businessOperationsImpacted &&
+              errors.businessOperationsImpacted && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.businessOperationsImpacted}
+                </p>
+              )}
+          </div>
+
+          {formData.businessOperationsImpacted === "Yes" && (
             <div
               data-error={
-                touched.businessAddress1 && !!errors.businessAddress1
+                touched.estimatedDailyRevenueLoss &&
+                !!errors.estimatedDailyRevenueLoss
               }
             >
               <label className="block text-sm font-medium text-gray-700">
-                Business Address Line 1 <span className="text-red-500">*</span>
+                Estimated Daily Revenue Loss ($){" "}
+                <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
-                value={formData.businessAddress1}
+                value={formatCurrency(formData.estimatedDailyRevenueLoss)}
                 onChange={(e) =>
-                  onChange("businessAddress1", e.target.value)
-                }
-                onBlur={() => onBlur("businessAddress1")}
-                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  touched.businessAddress1 && errors.businessAddress1
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-              />
-              {touched.businessAddress1 && errors.businessAddress1 && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.businessAddress1}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Business Address Line 2
-              </label>
-              <input
-                type="text"
-                value={formData.businessAddress2}
-                onChange={(e) =>
-                  onChange("businessAddress2", e.target.value)
-                }
-                onBlur={() => onBlur("businessAddress2")}
-                className="mt-1 block w-full h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <div
-              data-error={touched.businessCity && !!errors.businessCity}
-            >
-              <label className="block text-sm font-medium text-gray-700">
-                Business City <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.businessCity}
-                onChange={(e) => onChange("businessCity", e.target.value)}
-                onBlur={() => onBlur("businessCity")}
-                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  touched.businessCity && errors.businessCity
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-              />
-              {touched.businessCity && errors.businessCity && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.businessCity}
-                </p>
-              )}
-            </div>
-
-            <div
-              data-error={touched.businessState && !!errors.businessState}
-            >
-              <label className="block text-sm font-medium text-gray-700">
-                Business State <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.businessState}
-                onChange={(e) => onChange("businessState", e.target.value)}
-                onBlur={() => onBlur("businessState")}
-                className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  touched.businessState && errors.businessState
-                    ? "border-red-500"
-                    : "border-gray-300"
-                }`}
-              />
-              {touched.businessState && errors.businessState && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.businessState}
-                </p>
-              )}
-            </div>
-
-            <div data-error={touched.businessZip && !!errors.businessZip}>
-              <label className="block text-sm font-medium text-gray-700">
-                Business ZIP Code <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                value={formData.businessZip}
-                onChange={(e) =>
-                  onChange(
-                    "businessZip",
-                    e.target.value.replace(/\D/g, "").slice(0, 5)
+                  handleCurrencyChange(
+                    "estimatedDailyRevenueLoss",
+                    e.target.value
                   )
                 }
-                onBlur={() => onBlur("businessZip")}
+                onBlur={() => onBlur("estimatedDailyRevenueLoss")}
                 className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  touched.businessZip && errors.businessZip
+                  touched.estimatedDailyRevenueLoss &&
+                  errors.estimatedDailyRevenueLoss
                     ? "border-red-500"
                     : "border-gray-300"
                 }`}
               />
-              {touched.businessZip && errors.businessZip && (
-                <p className="text-red-500 text-sm mt-1">
-                  {errors.businessZip}
-                </p>
-              )}
+              {touched.estimatedDailyRevenueLoss &&
+                errors.estimatedDailyRevenueLoss && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.estimatedDailyRevenueLoss}
+                  </p>
+                )}
             </div>
+          )}
+
+          <div
+            data-error={touched.thirdPartyClaim && !!errors.thirdPartyClaim}
+          >
+            <label className="block text-sm font-medium text-gray-700">
+              Third Party Claim? <span className="text-red-500">*</span>
+            </label>
+            <div className="mt-1 flex gap-4">
+              {["Yes", "No"].map((option) => (
+                <label
+                  key={option}
+                  className="inline-flex items-center text-sm"
+                >
+                  <input
+                    type="radio"
+                    name="thirdPartyClaim"
+                    value={option}
+                    checked={formData.thirdPartyClaim === option}
+                    onChange={(e) =>
+                      onChange("thirdPartyClaim", e.target.value)
+                    }
+                    onBlur={() => onBlur("thirdPartyClaim")}
+                    className="h-4 w-4 text-blue-600 border-gray-300"
+                  />
+                  <span className="ml-2 text-gray-700">{option}</span>
+                </label>
+              ))}
+            </div>
+            {touched.thirdPartyClaim && errors.thirdPartyClaim && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.thirdPartyClaim}
+              </p>
+            )}
           </div>
-        )}
+
+          {formData.thirdPartyClaim === "Yes" && (
+            <>
+              <div
+                data-error={touched.thirdPartyName && !!errors.thirdPartyName}
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Third Party Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.thirdPartyName}
+                  onChange={(e) =>
+                    onChange("thirdPartyName", e.target.value)
+                  }
+                  onBlur={() => onBlur("thirdPartyName")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.thirdPartyName && errors.thirdPartyName
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.thirdPartyName && errors.thirdPartyName && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.thirdPartyName}
+                  </p>
+                )}
+              </div>
+
+              <div
+                data-error={
+                  touched.thirdPartyContact && !!errors.thirdPartyContact
+                }
+              >
+                <label className="block text-sm font-medium text-gray-700">
+                  Third Party Contact <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.thirdPartyContact}
+                  onChange={(e) =>
+                    onChange("thirdPartyContact", e.target.value)
+                  }
+                  onBlur={() => onBlur("thirdPartyContact")}
+                  className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    touched.thirdPartyContact && errors.thirdPartyContact
+                      ? "border-red-500"
+                      : "border-gray-300"
+                  }`}
+                />
+                {touched.thirdPartyContact && errors.thirdPartyContact && (
+                  <p className="text-red-500 text-sm mt-1">
+                    {errors.thirdPartyContact}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </>
     );
   };
@@ -1046,117 +1756,13 @@ const StepInsuranceDetails = ({ formData, errors, touched, onChange, onBlur }) =
   return (
     <div>
       <h3 className="text-lg font-semibold mb-4">
-        Step 2: Insurance Details
+        Step 2: Incident Details
       </h3>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div data-error={touched.insuranceType && !!errors.insuranceType}>
-          <label className="block text-sm font-medium text-gray-700">
-            Insurance Type <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={formData.insuranceType}
-            onChange={(e) => onChange("insuranceType", e.target.value)}
-            onBlur={() => onBlur("insuranceType")}
-            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-              touched.insuranceType && errors.insuranceType
-                ? "border-red-500"
-                : "border-gray-300"
-            }`}
-          >
-            <option value="">Select type</option>
-            <option value="Auto">Auto</option>
-            <option value="Home">Home</option>
-            <option value="Life">Life</option>
-            <option value="Health">Health</option>
-            <option value="Commercial">Commercial</option>
-          </select>
-          {touched.insuranceType && errors.insuranceType && (
-            <p className="text-red-500 text-sm mt-1">
-              {errors.insuranceType}
-            </p>
-          )}
-        </div>
-
-        <div data-error={touched.coverageAmount && !!errors.coverageAmount}>
-          <label className="block text-sm font-medium text-gray-700">
-            Coverage Amount ($) <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            value={formatCurrency(formData.coverageAmount)}
-            onChange={(e) => handleCurrencyChange("coverageAmount", e.target.value)}
-            onBlur={() => onBlur("coverageAmount")}
-            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-              touched.coverageAmount && errors.coverageAmount
-                ? "border-red-500"
-                : "border-gray-300"
-            }`}
-          />
-          {touched.coverageAmount && errors.coverageAmount && (
-            <p className="text-red-500 text-sm mt-1">
-              {errors.coverageAmount}
-            </p>
-          )}
-        </div>
-
-        <div data-error={touched.policyStartDate && !!errors.policyStartDate}>
-          <label className="block text-sm font-medium text-gray-700">
-            Policy Start Date <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="date"
-            value={formData.policyStartDate}
-            onChange={(e) => onChange("policyStartDate", e.target.value)}
-            onBlur={() => onBlur("policyStartDate")}
-            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-              touched.policyStartDate && errors.policyStartDate
-                ? "border-red-500"
-                : "border-gray-300"
-            }`}
-          />
-          {touched.policyStartDate && errors.policyStartDate && (
-            <p className="text-red-500 text-sm mt-1">
-              {errors.policyStartDate}
-            </p>
-          )}
-        </div>
-
-        <div data-error={touched.paymentFrequency && !!errors.paymentFrequency}>
-          <label className="block text-sm font-medium text-gray-700">
-            Payment Frequency <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={formData.paymentFrequency}
-            onChange={(e) => onChange("paymentFrequency", e.target.value)}
-            onBlur={() => onBlur("paymentFrequency")}
-            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-              touched.paymentFrequency && errors.paymentFrequency
-                ? "border-red-500"
-                : "border-gray-300"
-            }`}
-          >
-            <option value="">Select</option>
-            <option value="Monthly">Monthly</option>
-            <option value="Quarterly">Quarterly</option>
-            <option value="Semi-Annual">Semi-Annual</option>
-            <option value="Annual">Annual</option>
-          </select>
-          {touched.paymentFrequency && errors.paymentFrequency && (
-            <p className="text-red-500 text-sm mt-1">
-              {errors.paymentFrequency}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-        {renderPreviousInsurance()}
-      </div>
-
+      {renderCommonIncidentFields()}
       {renderAutoFields()}
       {renderHomeFields()}
-      {renderLifeFields()}
       {renderHealthFields()}
+      {renderLifeFields()}
       {renderCommercialFields()}
     </div>
   );

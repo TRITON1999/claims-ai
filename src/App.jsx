@@ -1,9 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { ApplicationProvider } from "./context/ApplicationContext";
+import { ClaimsProvider } from "./context/ClaimsContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import Layout from "./components/Layout/Layout";
-
-// Page stubs (to be implemented later)
 import DashboardPage from "./components/Dashboard/DashboardPage";
 import ApplicationFormPage from "./components/ApplicationForm/ApplicationFormPage";
 import DocumentIntakePage from "./components/DocumentIntake/DocumentIntakePage";
@@ -22,50 +20,52 @@ import SettingsPage from "./components/Settings/SettingsPage";
 function App() {
   return (
     <SettingsProvider>
-      <ApplicationProvider>
+      <ClaimsProvider>
         <Router>
           <Layout>
             <Routes>
               <Route path="/" element={<DashboardPage />} />
-              <Route path="/applications/new" element={<ApplicationFormPage />} />
+              {/* Claim submission and pipeline routes */}
+              <Route path="/claims/new" element={<ApplicationFormPage />} />
               <Route
-                path="/applications/:appId/documents"
+                path="/claims/:claimId/documents"
                 element={<DocumentIntakePage />}
               />
               <Route
-                path="/applications/:appId/validation"
+                path="/claims/:claimId/validation"
                 element={<ValidationPage />}
               />
               <Route
-                path="/applications/:appId/external-data"
+                path="/claims/:claimId/external-data"
                 element={<ExternalDataPage />}
               />
               <Route
-                path="/applications/:appId/checklist"
+                path="/claims/:claimId/checklist"
                 element={<ChecklistPage />}
               />
               <Route
-                path="/applications/:appId/risk-assessment"
+                path="/claims/:claimId/risk-assessment"
                 element={<RiskAssessmentPage />}
               />
-              <Route path="/applications/:appId/stp" element={<STPPage />} />
+              <Route path="/claims/:claimId/stp" element={<STPPage />} />
               <Route path="/review-queue" element={<ReviewQueuePage />} />
-              <Route path="/review/:appId" element={<HumanReviewDetailPage />} />
+              <Route path="/review/:claimId" element={<HumanReviewDetailPage />} />
               <Route
-                path="/applications/:appId/policy-issuance"
+                path="/claims/:claimId/policy-issuance"
                 element={<PolicyIssuancePage />}
               />
               <Route path="/audit-log" element={<AuditLogPage />} />
-              <Route path="/applications/:appId/audit" element={<AuditLogPage />} />
+              <Route path="/claims/:claimId/audit" element={<AuditLogPage />} />
               <Route path="/feedback" element={<FeedbackPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Routes>
           </Layout>
         </Router>
-      </ApplicationProvider>
+      </ClaimsProvider>
     </SettingsProvider>
   );
 }
 
 export default App;
+
 

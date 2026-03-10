@@ -1,7 +1,5 @@
 import { Lock } from "lucide-react";
-import {
-  formatPhoneNumber
-} from "./ApplicationFormPage";
+import { formatPhoneNumber } from "./ApplicationFormPage";
 
 const usStates = [
   "AL",
@@ -62,7 +60,7 @@ const StepPersonalInfo = ({
   touched,
   onChange,
   onBlur,
-  onDobChange
+  onDobChange,
 }) => {
   const handlePhoneChange = (e) => {
     const input = e.target.value || "";
@@ -74,7 +72,9 @@ const StepPersonalInfo = ({
 
   return (
     <div>
-      <h3 className="text-lg font-semibold mb-4">Step 1: Personal Information</h3>
+      <h3 className="text-lg font-semibold mb-4">
+        Step 1: Claimant &amp; Policy Information
+      </h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div data-error={touched.firstName && !!errors.firstName}>
           <label className="block text-sm font-medium text-gray-700">
@@ -344,6 +344,96 @@ const StepPersonalInfo = ({
           {touched.ssnLast4 && errors.ssnLast4 && (
             <p className="text-red-500 text-sm mt-1">{errors.ssnLast4}</p>
           )}
+        </div>
+
+        {/* Policy Number */}
+        <div data-error={touched.policyNumber && !!errors.policyNumber}>
+          <label className="block text-sm font-medium text-gray-700">
+            Policy Number <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={formData.policyNumber}
+            onChange={(e) =>
+              onChange("policyNumber", (e.target.value || "").toUpperCase())
+            }
+            onBlur={() => onBlur("policyNumber")}
+            placeholder="POL-2026-123456"
+            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              touched.policyNumber && errors.policyNumber
+                ? "border-red-500"
+                : "border-gray-300"
+            }`}
+          />
+          {touched.policyNumber && errors.policyNumber && (
+            <p className="text-red-500 text-sm mt-1">{errors.policyNumber}</p>
+          )}
+        </div>
+
+        {/* Policy Type */}
+        <div data-error={touched.policyType && !!errors.policyType}>
+          <label className="block text-sm font-medium text-gray-700">
+            Policy Type <span className="text-red-500">*</span>
+          </label>
+          <select
+            value={formData.policyType}
+            onChange={(e) => onChange("policyType", e.target.value)}
+            onBlur={() => onBlur("policyType")}
+            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              touched.policyType && errors.policyType
+                ? "border-red-500"
+                : "border-gray-300"
+            }`}
+          >
+            <option value="">Select policy type</option>
+            <option value="Auto">Auto</option>
+            <option value="Home/Property">Home/Property</option>
+            <option value="Life">Life</option>
+            <option value="Health/Medical">Health/Medical</option>
+            <option value="Commercial">Commercial</option>
+          </select>
+          {touched.policyType && errors.policyType && (
+            <p className="text-red-500 text-sm mt-1">{errors.policyType}</p>
+          )}
+        </div>
+
+        {/* Policy Start Date */}
+        <div data-error={touched.policyStartDate && !!errors.policyStartDate}>
+          <label className="block text-sm font-medium text-gray-700">
+            Policy Start Date <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="date"
+            value={formData.policyStartDate}
+            onChange={(e) => onChange("policyStartDate", e.target.value)}
+            onBlur={() => onBlur("policyStartDate")}
+            className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              touched.policyStartDate && errors.policyStartDate
+                ? "border-red-500"
+                : "border-gray-300"
+            }`}
+          />
+          {touched.policyStartDate && errors.policyStartDate && (
+            <p className="text-red-500 text-sm mt-1">
+              {errors.policyStartDate}
+            </p>
+          )}
+        </div>
+
+        {/* Policy Status (display only) */}
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            Policy Status
+          </label>
+          <input
+            type="text"
+            value="Active"
+            readOnly
+            className="mt-1 block w-full h-10 rounded-md border border-gray-200 bg-gray-50 px-3 text-sm text-gray-700"
+          />
+          <p className="text-xs text-gray-400 mt-1">
+            For demo purposes, all policies are treated as active.
+          </p>
         </div>
       </div>
     </div>

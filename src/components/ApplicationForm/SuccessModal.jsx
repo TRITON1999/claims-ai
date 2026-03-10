@@ -2,9 +2,9 @@ import { CheckCircle2 } from "lucide-react";
 
 const SuccessModal = ({
   isOpen,
-  applicationId,
+  claimId,
   onGoToDashboard,
-  onSubmitAnother
+  onSubmitAnother,
 }) => {
   if (!isOpen) return null;
 
@@ -14,20 +14,19 @@ const SuccessModal = ({
         <div className="flex flex-col items-center text-center">
           <CheckCircle2 className="w-12 h-12 text-green-500 mb-3" />
           <h3 className="text-lg font-semibold text-gray-900 mb-1">
-            Application Submitted
+            Claim Filed Successfully!
           </h3>
           <p className="text-sm text-gray-700 mb-2">
-            Your application has been submitted successfully and is now pending
-            review.
+            Your claim has been filed and is now being processed by our AI
+            system. A claims adjuster will review it shortly.
           </p>
-          {applicationId && (
+          {claimId && (
             <p className="text-sm font-mono text-gray-900 mb-4">
-              Application ID: <span className="font-semibold">{applicationId}</span>
+              Claim ID: <span className="font-semibold">{claimId}</span>
             </p>
           )}
           <p className="text-xs text-gray-500 mb-5">
-            You can track the status from the dashboard or submit another
-            application.
+            You can track the status from the dashboard or file another claim.
           </p>
           <div className="flex justify-center gap-3">
             <button
@@ -42,7 +41,7 @@ const SuccessModal = ({
               onClick={onSubmitAnother}
               className="px-4 py-2 rounded-md border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Submit Another
+              File Another Claim
             </button>
           </div>
         </div>
