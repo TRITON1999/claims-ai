@@ -133,7 +133,7 @@ const RecentApplicationsTable = ({ applications }) => {
                   <td className="px-4 py-2 whitespace-nowrap">
                     <button
                       onClick={() =>
-                        navigate(`/applications/${encodeURIComponent(app.id)}/documents`)
+                        navigate(`/claims/${encodeURIComponent(app.id)}/validation`)
                       }
                       className="inline-flex items-center rounded-md border border-blue-200 px-3 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50"
                     >
@@ -146,14 +146,7 @@ const RecentApplicationsTable = ({ applications }) => {
           </tbody>
         </table>
       </div>
-      <div className="mt-3 flex justify-end">
-        <button
-          onClick={() => navigate("/applications")}
-          className="text-xs font-medium text-blue-600 hover:text-blue-700"
-        >
-          View All Claims
-        </button>
-      </div>
+      {/* All-claims view is handled by dashboard + review queue in this demo */}
     </div>
   );
 };

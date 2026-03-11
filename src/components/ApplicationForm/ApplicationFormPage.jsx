@@ -1102,9 +1102,7 @@ const ApplicationFormPage = () => {
       documentProcessing: null,
       validationResults: null,
       externalData: null,
-      fraudAnalysis: {
-        fraudScore: fraudRiskScore,
-      },
+      fraudAnalysis: null,
       payoutEstimation: null,
       aiSummary: null,
       humanReview: null,
@@ -1126,7 +1124,11 @@ const ApplicationFormPage = () => {
 
   const handleSuccessGoToDashboard = () => {
     setShowSuccessModal(false);
-    navigate("/");
+    if (createdClaimId) {
+      navigate(`/claims/${createdClaimId}/processing`);
+    } else {
+      navigate("/");
+    }
   };
 
   const handleSuccessSubmitAnother = () => {
@@ -1286,6 +1288,8 @@ export const documentKeywordMap = {
   "Repair Estimate": ["repair", "estimate", "quote", "assessment"],
   "Photos of Damage": ["photo", "image", "damage", "picture", "img"],
   "Driver's License": ["driver", "license", "dl", "driving"],
+  "Registration Certificate": ["registration", "reg_certificate", "vehicle_registration", "rc"],
+  "Insurance Policy Document": ["insurance_policy", "policy_document", "policy_doc", "policy"],
   "Incident Report": ["incident", "report", "claim_report"],
   "Property Valuation": ["valuation", "appraisal", "property_value"],
   "Medical Bills/Invoices": ["medical", "bill", "invoice", "hospital", "receipt"],
@@ -1311,44 +1315,14 @@ export const matchDocumentType = (fileName) => {
 };
 
 export const getRequiredDocumentsForType = (policyType) => {
-  switch (policyType) {
-    case "Auto":
-      return [
-        "Accident Report/Police Report",
-        "Repair Estimate",
-        "Photos of Damage",
-        "Driver's License",
-      ];
-    case "Home/Property":
-      return [
-        "Incident Report",
-        "Photos of Damage",
-        "Repair Estimate",
-        "Property Valuation",
-      ];
-    case "Health/Medical":
-      return [
-        "Medical Bills/Invoices",
-        "Diagnosis Report",
-        "Prescription Records",
-        "Referral Letter",
-      ];
-    case "Life":
-      return [
-        "Death Certificate",
-        "Beneficiary ID",
-        "Policy Document",
-      ];
-    case "Commercial":
-      return [
-        "Incident Report",
-        "Financial Impact Statement",
-        "Photos/Evidence",
-        "Business License",
-      ];
-    default:
-      return [];
-  }
+  // Simplified: required for all claim types per updated spec.
+  // Everything else is optional.
+  void policyType;
+  return [
+    "Driver's License",
+    "Registration Certificate",
+    "Insurance Policy Document",
+  ];
 };
 
 export const getMissingRequiredDocuments = (policyType, uploadedDocuments) => {

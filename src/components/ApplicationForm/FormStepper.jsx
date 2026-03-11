@@ -43,7 +43,7 @@ const FormStepper = ({ currentStep, maxCompletedStep, onStepClick }) => {
               }`}
             >
               <div
-                className={`flex items-center justify-center w-8 h-8 rounded-full border text-sm font-semibold ${circleClasses}`}
+                className={`flex items-center justify-center w-7 h-7 rounded-full border text-sm font-semibold ${circleClasses}`}
               >
                 {isCompleted ? (
                   <Check className="w-4 h-4" />
@@ -51,7 +51,7 @@ const FormStepper = ({ currentStep, maxCompletedStep, onStepClick }) => {
                   <span>{step.id}</span>
                 )}
               </div>
-              <span className={`ml-2 text-sm font-medium ${labelClasses}`}>
+              <span className={`ml-0.5 text-sm font-medium ${labelClasses}`}>
                 {step.label}
               </span>
             </button>

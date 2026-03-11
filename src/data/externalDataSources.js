@@ -1,0 +1,218 @@
+export const dataSourcesByClaimType = {
+  "Auto Collision": [
+    {
+      id: "police",
+      name: "Police Report Database",
+      icon: "Shield",
+      provider: "National Crime Information Center (NCIC)",
+      endpoint: "api.ncic.gov/reports",
+    },
+    {
+      id: "repair",
+      name: "Repair Cost Database",
+      icon: "Wrench",
+      provider: "Mitchell / CCC ONE",
+      endpoint: "api.mitchell.com/repair-costs",
+    },
+    {
+      id: "vehicle",
+      name: "Vehicle History",
+      icon: "Car",
+      provider: "Carfax / AutoCheck",
+      endpoint: "api.carfax.com/vehicle-history",
+    },
+    {
+      id: "weather",
+      name: "Weather Data",
+      icon: "Cloud",
+      provider: "NOAA Weather Service",
+      endpoint: "api.weather.gov/historical",
+    },
+    {
+      id: "claims_history",
+      name: "Claimant History",
+      icon: "FileWarning",
+      provider: "CLUE (LexisNexis)",
+      endpoint: "api.lexisnexis.com/clue",
+    },
+    {
+      id: "fraud_registry",
+      name: "Fraud Registry",
+      icon: "ShieldAlert",
+      provider: "NICB",
+      endpoint: "api.nicb.org/fraud-check",
+    },
+  ],
+  "Property Damage": [
+    {
+      id: "weather",
+      name: "Weather / Disaster Data",
+      icon: "CloudLightning",
+      provider: "NOAA / FEMA",
+      endpoint: "api.fema.gov/disasters",
+    },
+    {
+      id: "property",
+      name: "Property Valuation",
+      icon: "Home",
+      provider: "Zillow / CoreLogic",
+      endpoint: "api.corelogic.com/valuation",
+    },
+    {
+      id: "contractor",
+      name: "Contractor Cost Database",
+      icon: "Hammer",
+      provider: "Xactimate / RSMeans",
+      endpoint: "api.xactimate.com/costs",
+    },
+    {
+      id: "claims_history",
+      name: "Claimant History",
+      icon: "FileWarning",
+      provider: "CLUE (LexisNexis)",
+      endpoint: "api.lexisnexis.com/clue",
+    },
+    {
+      id: "hazard",
+      name: "Natural Hazard Data",
+      icon: "AlertTriangle",
+      provider: "FEMA Flood Maps",
+      endpoint: "api.fema.gov/hazard-zones",
+    },
+    {
+      id: "fraud_registry",
+      name: "Fraud Registry",
+      icon: "ShieldAlert",
+      provider: "NICB",
+      endpoint: "api.nicb.org/fraud-check",
+    },
+  ],
+  "Medical Expense": [
+    {
+      id: "medical_provider",
+      name: "Provider Verification",
+      icon: "Hospital",
+      provider: "NPI Registry (CMS)",
+      endpoint: "api.cms.gov/npi-lookup",
+    },
+    {
+      id: "medical_costs",
+      name: "Medical Cost Database",
+      icon: "DollarSign",
+      provider: "FAIR Health / CMS",
+      endpoint: "api.fairhealth.org/costs",
+    },
+    {
+      id: "prescription",
+      name: "Prescription Verification",
+      icon: "Pill",
+      provider: "RxCheck / Surescripts",
+      endpoint: "api.surescripts.com/verify",
+    },
+    {
+      id: "claims_history",
+      name: "Claimant History",
+      icon: "FileWarning",
+      provider: "MIB Group",
+      endpoint: "api.mib.com/claims-history",
+    },
+    {
+      id: "fraud_registry",
+      name: "Healthcare Fraud DB",
+      icon: "ShieldAlert",
+      provider: "OIG Exclusions / LEIE",
+      endpoint: "api.oig.hhs.gov/exclusions",
+    },
+  ],
+  "Life Insurance": [
+    {
+      id: "death_records",
+      name: "Death Records",
+      icon: "FileText",
+      provider: "National Death Index (CDC)",
+      endpoint: "api.cdc.gov/ndi",
+    },
+    {
+      id: "identity",
+      name: "Identity Verification",
+      icon: "Fingerprint",
+      provider: "LexisNexis",
+      endpoint: "api.lexisnexis.com/identity",
+    },
+    {
+      id: "claims_history",
+      name: "Claimant History",
+      icon: "FileWarning",
+      provider: "MIB Group",
+      endpoint: "api.mib.com/claims-history",
+    },
+    {
+      id: "policy_verify",
+      name: "Policy Verification",
+      icon: "FileCheck",
+      provider: "ACORD / Internal",
+      endpoint: "api.internal.com/policy-verify",
+    },
+    {
+      id: "fraud_registry",
+      name: "Fraud Registry",
+      icon: "ShieldAlert",
+      provider: "NICB",
+      endpoint: "api.nicb.org/fraud-check",
+    },
+  ],
+  "Commercial Liability": [
+    {
+      id: "business",
+      name: "Business Verification",
+      icon: "Building2",
+      provider: "Dun & Bradstreet / SEC",
+      endpoint: "api.dnb.com/business-verify",
+    },
+    {
+      id: "litigation",
+      name: "Litigation Database",
+      icon: "Gavel",
+      provider: "PACER / CourtLink",
+      endpoint: "api.pacer.gov/litigation",
+    },
+    {
+      id: "contractor",
+      name: "Repair/Restoration Costs",
+      icon: "Hammer",
+      provider: "Xactimate / RSMeans",
+      endpoint: "api.xactimate.com/costs",
+    },
+    {
+      id: "claims_history",
+      name: "Business Claims History",
+      icon: "FileWarning",
+      provider: "CLUE (LexisNexis)",
+      endpoint: "api.lexisnexis.com/clue",
+    },
+    {
+      id: "regulatory",
+      name: "Regulatory Compliance",
+      icon: "Scale",
+      provider: "OSHA / State Regulators",
+      endpoint: "api.osha.gov/compliance",
+    },
+    {
+      id: "fraud_registry",
+      name: "Fraud Registry",
+      icon: "ShieldAlert",
+      provider: "NICB",
+      endpoint: "api.nicb.org/fraud-check",
+    },
+  ],
+};
+
+export const shouldSourceFail = (sourceId, claim) => {
+  const failureMap = {
+    "CLM-1039": "litigation",
+    "CLM-1041": "fraud_registry",
+    "CLM-1036": "hazard",
+  };
+  return failureMap[claim.id] === sourceId;
+};
+

@@ -5,6 +5,43 @@ const StepInsuranceDetails = ({
   onChange,
   onBlur,
 }) => {
+  const vehicleBrandsAndModels = {
+    "Maruti Suzuki": [
+      "Swift",
+      "Baleno",
+      "WagonR",
+      "Dzire",
+      "Brezza",
+      "Ertiga",
+      "Alto",
+      "Ciaz",
+    ],
+    Hyundai: [
+      "i10",
+      "i20",
+      "Verna",
+      "Creta",
+      "Venue",
+      "Aura",
+      "Alcazar",
+    ],
+    Tata: ["Nexon", "Punch", "Altroz", "Harrier", "Safari", "Tiago", "Tigor"],
+    Mahindra: ["XUV700", "Scorpio", "Thar", "Bolero", "XUV300"],
+    Kia: ["Seltos", "Sonet", "Carens"],
+    Toyota: ["Innova", "Fortuner", "Glanza", "Urban Cruiser Hyryder"],
+    Honda: ["City", "Amaze", "WR-V"],
+    Renault: ["Kwid", "Triber", "Kiger"],
+    Nissan: ["Magnite", "Kicks"],
+    Skoda: ["Slavia", "Kushaq"],
+    Volkswagen: ["Virtus", "Taigun", "Polo"],
+    MG: ["Hector", "Astor", "ZS EV"],
+    Jeep: ["Compass", "Meridian"],
+  };
+
+  const vehicleBrands = Object.keys(vehicleBrandsAndModels);
+  const modelsForSelectedBrand =
+    vehicleBrandsAndModels[formData.vehicleMake] || [];
+
   const formatCurrency = (value) => {
     const digits = String(value || "").replace(/[^\d]/g, "");
     if (!digits) return "";
@@ -372,19 +409,30 @@ const StepInsuranceDetails = ({
 
           <div data-error={touched.vehicleMake && !!errors.vehicleMake}>
             <label className="block text-sm font-medium text-gray-700">
-              Vehicle Make <span className="text-red-500">*</span>
+              Vehicle Brand <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
+            <select
               value={formData.vehicleMake}
-              onChange={(e) => onChange("vehicleMake", e.target.value)}
+              onChange={(e) => {
+                const nextBrand = e.target.value;
+                onChange("vehicleMake", nextBrand);
+                // Reset model when brand changes
+                onChange("vehicleModel", "");
+              }}
               onBlur={() => onBlur("vehicleMake")}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                 touched.vehicleMake && errors.vehicleMake
                   ? "border-red-500"
                   : "border-gray-300"
               }`}
-            />
+            >
+              <option value="">Select vehicle brand</option>
+              {vehicleBrands.map((brand) => (
+                <option key={brand} value={brand}>
+                  {brand}
+                </option>
+              ))}
+            </select>
             {touched.vehicleMake && errors.vehicleMake && (
               <p className="text-red-500 text-sm mt-1">{errors.vehicleMake}</p>
             )}
@@ -394,17 +442,28 @@ const StepInsuranceDetails = ({
             <label className="block text-sm font-medium text-gray-700">
               Vehicle Model <span className="text-red-500">*</span>
             </label>
-            <input
-              type="text"
+            <select
               value={formData.vehicleModel}
               onChange={(e) => onChange("vehicleModel", e.target.value)}
               onBlur={() => onBlur("vehicleModel")}
+              disabled={!formData.vehicleMake}
               className={`mt-1 block w-full h-10 rounded-md border px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                 touched.vehicleModel && errors.vehicleModel
                   ? "border-red-500"
                   : "border-gray-300"
-              }`}
-            />
+              } ${!formData.vehicleMake ? "bg-gray-50 text-gray-400" : ""}`}
+            >
+              <option value="">
+                {formData.vehicleMake
+                  ? "Select vehicle model"
+                  : "Select vehicle brand first"}
+              </option>
+              {modelsForSelectedBrand.map((model) => (
+                <option key={model} value={model}>
+                  {model}
+                </option>
+              ))}
+            </select>
             {touched.vehicleModel && errors.vehicleModel && (
               <p className="text-red-500 text-sm mt-1">{errors.vehicleModel}</p>
             )}

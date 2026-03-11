@@ -1,6 +1,5 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
-  UploadCloud,
   FileText,
   X,
   AlertTriangle,
@@ -22,7 +21,8 @@ const StepDocumentUpload = ({
   onConfirmProceedWithMissingDocs,
   onCancelProceedWithMissingDocs
 }) => {
-  const fileInputRef = useRef(null);
+  const requiredInputRefs = useRef({});
+  const optionalInputRef = useRef(null);
   const [uploadError, setUploadError] = useState("");
 
   const handleFiles = (files) => {
@@ -50,23 +50,35 @@ const StepDocumentUpload = ({
     }
   };
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const files = Array.from(e.dataTransfer.files || []);
-    handleFiles(files);
-  };
-
-  const handleBrowseClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
-    }
-  };
-
   const handleFileInputChange = (e) => {
     const files = Array.from(e.target.files || []);
     handleFiles(files);
     e.target.value = "";
+  };
+
+  const handleRequiredUpload = (requiredType, file) => {
+    if (!file) return;
+    if (!SUPPORTED_TYPES.includes(file.type)) {
+      setUploadError("Unsupported file type. Only PDF, JPG, PNG, JPEG allowed.");
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setUploadError("File size exceeds 10MB limit.");
+      return;
+    }
+
+    setUploadError("");
+
+    const doc = {
+      id: `${requiredType}-${file.name}-${file.size}-${file.lastModified || Date.now()}`,
+      fileName: file.name,
+      size: file.size,
+      matchedType: requiredType,
+    };
+
+    // Replace any existing doc for this required type (keep UI simple)
+    const rest = (uploadedDocuments || []).filter((d) => d.matchedType !== requiredType);
+    onDocumentsChange([...rest, doc]);
   };
 
   const handleRemove = (id) => {
@@ -78,41 +90,28 @@ const StepDocumentUpload = ({
     (uploadedDocuments || []).map((doc) => doc.matchedType)
   );
 
+  const uploadedByType = useMemo(() => {
+    const map = new Map();
+    (uploadedDocuments || []).forEach((d) => {
+      map.set(d.matchedType, d);
+    });
+    return map;
+  }, [uploadedDocuments]);
+
   const missingRequiredDocs = requiredDocs.filter(
     (req) => !matchedTypes.has(req)
   );
+
+  const optionalDocs = useMemo(() => {
+    const requiredSet = new Set(requiredDocs);
+    return (uploadedDocuments || []).filter((d) => !requiredSet.has(d.matchedType));
+  }, [uploadedDocuments, requiredDocs]);
 
   return (
     <div>
       <h3 className="text-lg font-semibold mb-4">
         Step 3: Supporting Documents
       </h3>
-
-      <div
-        className="border-2 border-dashed border-gray-300 rounded-lg px-6 py-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50"
-        onDrop={handleDrop}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        }}
-        onClick={handleBrowseClick}
-      >
-        <UploadCloud className="w-10 h-10 text-gray-400 mb-3" />
-        <p className="text-sm font-medium text-gray-700">
-          Drag and drop files here, or click to browse
-        </p>
-        <p className="text-xs text-gray-500 mt-1">
-          Supported formats: PDF, JPG, PNG, JPEG. Max file size: 10MB per file.
-        </p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          accept=".pdf,.jpg,.jpeg,.png"
-          onChange={handleFileInputChange}
-        />
-      </div>
 
       {uploadError && (
         <div className="mt-3 text-sm text-red-600">
@@ -122,44 +121,126 @@ const StepDocumentUpload = ({
 
       <div className="mt-6">
         <h4 className="text-md font-semibold mb-2">Required Documents</h4>
-        {insuranceType ? (
-          <ul className="space-y-2">
-            {requiredDocs.map((doc) => {
-              const isUploaded = matchedTypes.has(doc);
-              return (
-                <li key={doc} className="flex items-center text-sm">
-                  {isUploaded ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-500 mr-2" />
+        <p className="text-sm text-gray-600 mb-3">
+          These documents are required for every claim. Each has its own upload
+          button. All other documents are optional.
+        </p>
+
+        <div className="space-y-3">
+          {requiredDocs.map((docType) => {
+            const uploaded = uploadedByType.get(docType);
+            const isUploaded = !!uploaded;
+
+            return (
+              <div
+                key={docType}
+                className="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm">
+                    {isUploaded ? (
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 text-gray-400" />
+                    )}
+                    <span className={isUploaded ? "text-green-700 font-medium" : "text-gray-900 font-medium"}>
+                      {docType}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={(el) => {
+                        requiredInputRefs.current[docType] = el;
+                      }}
+                      type="file"
+                      className="hidden"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      onChange={(e) => {
+                        const file = (e.target.files || [])[0];
+                        handleRequiredUpload(docType, file);
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => requiredInputRefs.current[docType]?.click()}
+                      className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    >
+                      Upload
+                    </button>
+                  </div>
+                </div>
+
+                {/* Uploaded file preview (just below) */}
+                <div className="mt-2">
+                  {uploaded ? (
+                    <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm">
+                      <div className="flex items-center min-w-0">
+                        <FileText className="w-4 h-4 text-gray-400 mr-2 flex-shrink-0" />
+                        <div className="min-w-0">
+                          <p className="truncate text-gray-800">{uploaded.fileName}</p>
+                          <div className="flex items-center gap-2 text-xs text-gray-500">
+                            <span>{(uploaded.size / 1024 / 1024).toFixed(2)} MB</span>
+                            <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-700">
+                              Uploaded
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemove(uploaded.id)}
+                        className="ml-3 inline-flex items-center justify-center rounded-full p-1 text-gray-400 hover:text-red-600 hover:bg-red-50"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
                   ) : (
-                    <AlertTriangle className="w-4 h-4 text-gray-400 mr-2" />
+                    <div className="text-xs text-gray-500">
+                      No file uploaded yet.
+                    </div>
                   )}
-                  <span
-                    className={
-                      isUploaded ? "text-green-700" : "text-gray-700"
-                    }
-                  >
-                    {doc}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-            ) : (
-          <p className="text-sm text-gray-500">
-            Select a policy type in Step 1 to see required documents.
-          </p>
-        )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="mt-6">
-        <h4 className="text-md font-semibold mb-2">Uploaded Files</h4>
-        {(uploadedDocuments || []).length === 0 ? (
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h4 className="text-md font-semibold">Optional Documents</h4>
+          <div>
+            <input
+              ref={optionalInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              accept=".pdf,.jpg,.jpeg,.png"
+              onChange={handleFileInputChange}
+            />
+            <button
+              type="button"
+              onClick={() => optionalInputRef.current?.click()}
+              className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              Upload Optional
+            </button>
+          </div>
+        </div>
+
+        <p className="text-sm text-gray-600 mb-2">
+          Optional files will be auto-labeled based on filename keywords (e.g.
+          &quot;police&quot;, &quot;estimate&quot;, &quot;photos&quot;). These are not required to submit.
+        </p>
+
+        {optionalDocs.length === 0 ? (
           <p className="text-sm text-gray-500">
-            No documents uploaded yet.
+            No optional documents uploaded yet.
           </p>
         ) : (
           <ul className="space-y-2">
-            {(uploadedDocuments || []).map((doc) => (
+            {optionalDocs.map((doc) => (
               <li
                 key={doc.id}
                 className="flex items-center justify-between rounded-md border border-gray-200 px-3 py-2 text-sm"

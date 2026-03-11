@@ -104,14 +104,14 @@ const ValidationPage = () => {
   };
 
   const handleSkipMissingInfo = () => {
-    handleProceedToChecklist();
+    handleProceedToFraudDetection();
   };
 
   const handleBackToDocuments = () => {
     navigate(`/claims/${claimId}/documents`);
   };
 
-  const handleProceedToExternalData = () => {
+  const handleProceedToFraudDetection = () => {
     const score = validationResults?.summary?.completenessScore ?? 0;
     if (score < 50) {
       const confirmed = window.confirm(
@@ -119,7 +119,7 @@ const ValidationPage = () => {
       );
       if (!confirmed) return;
     }
-    navigate(`/claims/${claimId}/external-data`);
+    navigate(`/claims/${claimId}/risk-assessment`);
   };
 
   if (!claim || !validationResults) {
@@ -136,6 +136,8 @@ const ValidationPage = () => {
   }
 
   const summary = validationResults.summary;
+  // Treat "scanning" as any time the scan is not yet marked complete.
+  const isScanning = !scanComplete;
 
   return (
     <div className="text-gray-900">
@@ -170,7 +172,7 @@ const ValidationPage = () => {
               <span className="font-semibold text-blue-600">
                 Policy &amp; Claim Validation
               </span>{" "}
-              → External Data → Fraud Detection → Payout &amp; Decision
+              → Fraud Detection → Payout &amp; Decision
             </div>
           </div>
         </div>
@@ -203,37 +205,44 @@ const ValidationPage = () => {
         onReRun={handleReRun}
       />
 
-      {/* Section 2: Validation results by category */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-        <div className="lg:col-span-2">
-          {VALIDATION_CATEGORIES.map((cat) => (
-            <ValidationCategoryCard
-              key={cat.id}
-              categoryId={cat.id}
-              categoryResult={validationResults[cat.id]}
-              isRevealed={revealedCategories.includes(cat.id) || scanComplete}
-            />
-          ))}
-        </div>
+      {/* Section 2–4: Only show once the scan has completed */}
+      {!isScanning && (
+        <>
+          {/* Section 2: Validation results by category */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <div className="lg:col-span-2">
+              {VALIDATION_CATEGORIES.map((cat) => (
+                <ValidationCategoryCard
+                  key={cat.id}
+                  categoryId={cat.id}
+                  categoryResult={validationResults[cat.id]}
+                  isRevealed={
+                    revealedCategories.includes(cat.id) || scanComplete
+                  }
+                />
+              ))}
+            </div>
 
-        {/* Section 3: Missing information request panel */}
-        <div className="lg:col-span-1">
-          <MissingInfoRequestPanel
-            application={claim}
-            validationResults={validationResults}
-            onSendRequest={handleSendInfoRequest}
-            onSkip={handleSkipMissingInfo}
-            toastMessage={toastMessage}
+            {/* Section 3: Missing information request panel */}
+            <div className="lg:col-span-1">
+              <MissingInfoRequestPanel
+                application={claim}
+                validationResults={validationResults}
+                onSendRequest={handleSendInfoRequest}
+                onSkip={handleSkipMissingInfo}
+                toastMessage={toastMessage}
+              />
+            </div>
+          </div>
+
+          {/* Section 4: Summary & actions */}
+          <ValidationSummary
+            summary={summary}
+            onBackToDocuments={handleBackToDocuments}
+            onProceedToFraudDetection={handleProceedToFraudDetection}
           />
-        </div>
-      </div>
-
-      {/* Section 4: Summary & actions */}
-      <ValidationSummary
-        summary={summary}
-        onBackToDocuments={handleBackToDocuments}
-        onProceedToExternalData={handleProceedToExternalData}
-      />
+        </>
+      )}
     </div>
   );
 };
